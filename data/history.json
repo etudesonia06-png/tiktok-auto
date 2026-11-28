@@ -54,5 +54,20 @@
     "telegram": true,
     "text_source": "Pollinations",
     "tiktok": "désactivé (publication manuelle après validation)"
+  },
+  {
+    "date": "2026-11-28",
+    "title": "Son premier mois à Paris",
+    "topic": "Le premier mois de Yanis à Paris",
+    "mode": "series",
+    "engine": "images",
+    "duration": 81.7,
+    "video": "output/2026-11-28/tiktok_2026-11-28.mp4",
+    "caption": "Tu aurais tenu combien de temps à sa place ? 👇\n\n#pourtoi #etudiant #algerie #paris #histoirevraie",
+    "best_time": "19:00",
+    "status": "en attente de validation",
+    "telegram": true,
+    "text_source": "secours",
+    "tiktok": "désactivé (publication manuelle après validation)"
   }
 ]
