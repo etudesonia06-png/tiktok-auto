@@ -159,27 +159,40 @@ HF_SPACES = [s for s in os.getenv("HF_SPACES", "black-forest-labs/FLUX.1-schnell
 _dead = set()
 
 
+_last_poll = [0.0]
+
+
 def _pollinations(prompt: str, seed: int, dest: Path) -> bool:
-    """Pollinations (Flux) : gratuit avec une clé de compte (secret POLLINATIONS_KEY), parfois sans."""
+    """Pollinations (Flux), gratuit : sans compte, 1 image toutes les 45 s (on respecte ce rythme) ;
+    avec une clé gratuite (secret POLLINATIONS_KEY), sans attente."""
     q = urllib.parse.quote(prompt[:1800], safe="")
     params = f"width={W}&height={H}&seed={seed}&model=flux&nologo=true&private=true&enhance=false&safe=true"
     hdr = {"Authorization": f"Bearer {POLL_KEY}"} if POLL_KEY else {}
-    urls = ([f"https://gen.pollinations.ai/image/{q}?{params}"] if POLL_KEY else []) + \
-        [f"https://image.pollinations.ai/prompt/{q}?{params}"]
-    for attempt in range(3):
-        for url in urls:
-            try:
-                r = requests.get(url, headers=hdr, timeout=240)
-                ct = r.headers.get("content-type", "")
-                if r.status_code == 200 and ct.startswith("image") and len(r.content) > 30000:
-                    dest.write_bytes(r.content)
-                    return True
-                print(f"   [image] Pollinations HTTP {r.status_code} {r.text[:120] if not ct.startswith('image') else ''}")
-                if r.status_code in (401, 402, 403):
-                    return False  # compte requis : inutile d'insister
-            except Exception as e:
-                print(f"   [image] Pollinations : {str(e)[:160]}")
-        time.sleep(15 + 15 * attempt)
+    url = (f"https://gen.pollinations.ai/image/{q}?{params}" if POLL_KEY
+           else f"https://image.pollinations.ai/prompt/{q}?{params}")
+    for attempt in range(5):
+        if not POLL_KEY:
+            wait = 47 - (time.time() - _last_poll[0])
+            if wait > 0:
+                time.sleep(wait)
+        try:
+            r = requests.get(url, headers=hdr, timeout=240)
+            _last_poll[0] = time.time()
+            ct = r.headers.get("content-type", "")
+            if r.status_code == 200 and ct.startswith("image") and len(r.content) > 30000:
+                dest.write_bytes(r.content)
+                return True
+            body = "" if ct.startswith("image") else r.text[:140]
+            print(f"   [image] Pollinations HTTP {r.status_code} {body}")
+            if r.status_code in (401, 403) or (r.status_code == 402 and "FREE_LIMIT" not in body
+                                               and "seconds" not in body):
+                return False
+            if POLL_KEY and r.status_code == 402:
+                url = f"https://image.pollinations.ai/prompt/{q}?{params}"  # crédit épuisé : mode sans compte
+                hdr = {}
+        except Exception as e:
+            _last_poll[0] = time.time()
+            print(f"   [image] Pollinations : {str(e)[:160]}")
     return False
 
 
@@ -216,15 +229,13 @@ def _hf_space(prompt: str, seed: int, dest: Path) -> bool:
 
 def fetch_image(prompt: str, seed: int, dest: Path) -> str:
     """Essaie les sources gratuites dans l'ordre ; renvoie le nom de la source ou ''."""
-    order = ([("Pollinations", _pollinations)] if POLL_KEY else []) + [("Hugging Face", _hf_space)] + \
-        ([] if POLL_KEY else [("Pollinations", _pollinations)])
+    order = [("Pollinations", _pollinations), ("Hugging Face", _hf_space)] if POLL_KEY else \
+        [("Hugging Face", _hf_space), ("Pollinations", _pollinations)]
     for name, fn in order:
-        if name in _dead:
+        if name == "Hugging Face" and len(_dead) >= len(HF_SPACES):
             continue
         if fn(prompt, seed, dest):
             return name
-        if name == "Pollinations" and not POLL_KEY:
-            _dead.add(name)
     return ""
 
 
@@ -255,7 +266,6 @@ def generate_images(script: dict, scenes: list[dict], work: Path) -> list[Path |
             print(f"   [image] scène {i + 1} : aucun visage détecté, nouvel essai")
         print(f"   image {i + 1}/{len(scenes)} : {('OK (' + src_name + ')') if ok else 'ÉCHEC'}, {faces} visage(s)")
         out.append(dest if ok else None)
-        time.sleep(3)
     return out
 
 
