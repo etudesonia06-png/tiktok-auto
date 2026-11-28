@@ -84,5 +84,20 @@
     "telegram": false,
     "text_source": "Pollinations",
     "tiktok": "désactivé (publication manuelle après validation)"
+  },
+  {
+    "date": "2026-11-28",
+    "title": "Le courrier à 5 000 %",
+    "topic": "La taxe foncière et la confusion entre euros et francs, détournées en quiproquo familial",
+    "mode": "series",
+    "engine": "ia",
+    "duration": 79.1,
+    "video": "output/2026-11-28/tiktok_2026-11-28.mp4",
+    "caption": "Une histoire de conversion, de courrier inquiétant et de tartines suspectes dans la cuisine familiale. Tu ouvrirais le recommandé ou tu le cacherais à Pommeau ?\n\n#humourfrancais #famille #taxefonciere #pourtoi",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false,
+    "text_source": "Pollinations",
+    "tiktok": "désactivé (publication manuelle après validation)"
   }
 ]
