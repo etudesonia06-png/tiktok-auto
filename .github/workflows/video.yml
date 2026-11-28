@@ -2,23 +2,30 @@ name: Video TikTok du jour
 
 on:
   schedule:
-    - cron: "7 4 * * *"
+    - cron: "7 4 * * *"   # chaque jour vers 5 h 07 (hiver) / 6 h 07 (été), heure de Paris
   push:
     paths: ["*.zip"]
   workflow_dispatch:
     inputs:
       mode:
-        description: "football, series, trend ou vide"
+        description: "football, series, trend ou vide (planning du jour)"
         default: ""
       engine:
-        description: "blender ou images"
-        default: "blender"
+        description: "ia (personnages-fruits IA animes), blender (3D) ou images"
+        default: "ia"
       script:
         description: "script JSON du depot a utiliser (ex : scripts/test_panenka.json), vide = script du jour"
         default: ""
+      apercu:
+        description: "cle publique (base64) pour un apercu chiffre dans le journal (developpement)"
+        default: ""
+      check_only:
+        description: "oui = seulement verifier ; telegram = renvoyer la derniere video sur Telegram sans rendu"
+        default: "non"
 
 permissions:
   contents: write
+  models: read
 
 concurrency:
   group: daily-video
@@ -26,10 +33,11 @@ concurrency:
 jobs:
   video:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 300
     env:
       BLENDER_DIR: /opt/blender
       BLENDER_VERSION: "4.2.3"
+      STATE_DIR: /home/runner/.tiktok-state
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,49 +66,204 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - name: FFmpeg, police et dependances
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libegl1
+          sudo apt-get install -y -qq ffmpeg libgles2 libegl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libegl1
           pip install -q -r requirements.txt
           mkdir -p assets/fonts
           [ -s assets/fonts/Montserrat.ttf ] || curl -fsSL -o assets/fonts/Montserrat.ttf "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
 
+      - name: Memoire privee (identifiant Telegram)
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.tiktok-state
+          key: tiktok-state-${{ github.run_id }}
+          restore-keys: tiktok-state-
+
+      - name: Outils IA (synchro labiale Rhubarb, reperes du visage)
+        run: |
+          mkdir -p $HOME/.cache/ai
+          F=$HOME/.cache/face_landmarker.task
+          [ -s "$F" ] || curl -fsSL -o "$F" "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+          if [ ! -x /opt/rhubarb/rhubarb ]; then
+            curl -fsSL -o /tmp/rh.zip "https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Linux.zip"
+            sudo mkdir -p /opt/rhubarb && sudo unzip -qo /tmp/rh.zip -d /tmp/rh && sudo cp -r /tmp/rh/*/. /opt/rhubarb/
+          fi
+          /opt/rhubarb/rhubarb --version || echo "Rhubarb indisponible (analyse audio de secours)"
+          echo "RHUBARB_BIN=/opt/rhubarb/rhubarb" >> "$GITHUB_ENV"
+          echo "FACE_MODEL=$F" >> "$GITHUB_ENV"
+
       - name: Blender (cache)
         id: cb
+        if: github.event.inputs.engine == 'blender'
         uses: actions/cache@v4
         with:
           path: /opt/blender
           key: blender-4.2.3
 
       - name: Installer Blender
-        if: steps.cb.outputs.cache-hit != 'true'
+        if: github.event.inputs.engine == 'blender' && steps.cb.outputs.cache-hit != 'true'
         run: |
           curl -fsSL -o /tmp/b.tar.xz "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
           sudo mkdir -p $BLENDER_DIR && sudo tar -xJf /tmp/b.tar.xz -C $BLENDER_DIR --strip-components=1
           sudo chown -R $USER $BLENDER_DIR
 
-      - name: Creer la video
+      - name: Preparer la copie privee
+        run: |
+          D=$(TZ=Europe/Paris date +%F)
+          TAG="video-$D-${{ github.run_number }}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VIDEOS_PAGE=${{ github.server_url }}/${{ github.repository }}/releases" >> "$GITHUB_ENV"
+
+      - name: Verifier Gemini et Telegram (aucune valeur affichee)
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_MODELS_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_AI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN || secrets.BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHATID || secrets.CHAT_ID }}
           BLENDER_BIN: /opt/blender/blender
+        run: python main.py --check
+
+      - name: Essai rapide des images IA (developpement)
+        if: github.event.inputs.check_only == 'images' && github.event.inputs.apercu != ''
+        env:
+          K: ${{ github.event.inputs.apercu }}
+          POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python scripts/test_images.py /tmp/ap
+          echo "$K" | base64 -d > /tmp/ap/pub.pem
+          openssl rand -out /tmp/ap/k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:/tmp/ap/k.bin -in /tmp/ap/s.jpg -out /tmp/ap/s.enc
+          echo "APERCU_CLE:$(openssl pkeyutl -encrypt -pubin -inkey /tmp/ap/pub.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/ap/k.bin | base64 -w0)"
+          echo "APERCU:$(base64 -w0 /tmp/ap/s.enc)"
+
+      - name: Tester la copie privee (mode verification)
+        if: github.event.inputs.check_only == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo test > /tmp/test.txt
+          if gh release create "test-$TAG" /tmp/test.txt --draft --title test --notes test; then
+            echo "Copie privee : OK"; gh release delete "test-$TAG" --yes || true
+          else
+            echo "Copie privee : REFUSEE"
+            gh api -i -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="test-$TAG" -F draft=true 2>&1 \
+              | grep -iE "^HTTP|x-accepted-github-permissions|\"message\"" || true
+          fi
+
+      - name: Renvoyer la derniere video sur Telegram (sans nouveau rendu)
+        if: github.event.inputs.check_only == 'telegram'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN || secrets.BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHATID || secrets.CHAT_ID }}
+        run: |
+          T=$(gh release list --limit 20 --json tagName,createdAt --jq '[.[] | select(.tagName|startswith("video-"))] | sort_by(.createdAt) | last | .tagName')
+          echo "Copie privee : $T"
+          gh release download "$T" -p '*.mp4' -D /tmp/v --clobber
+          python main.py --resend "$(ls /tmp/v/*.mp4 | head -1)"
+          python3 -c "import json;h=json.load(open('data/history.json'));exit(0 if h[-1].get('telegram') else 1)" \
+            || { echo "::error::Envoi Telegram echoue"; exit 1; }
+
+      - name: Creer la video
+        id: video
+        if: github.event.inputs.check_only != 'oui' && github.event.inputs.check_only != 'telegram' && github.event.inputs.check_only != 'images'
+        env:
+          GITHUB_MODELS_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_AI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN || secrets.BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHATID || secrets.CHAT_ID }}
+          BLENDER_BIN: /opt/blender/blender
+          RENDER_BUDGET_MIN: "150"
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           TIKTOK_TOKEN_OUT: ${{ runner.temp }}/tiktok_rt
-          ENGINE: ${{ github.event.inputs.engine || 'blender' }}
+          # depot TikTok en prive desactive : rien ne part sur TikTok sans validation manuelle
+          TIKTOK_PRIVATE_UPLOAD: "0"
+          ENGINE: ${{ github.event.inputs.engine || 'ia' }}
+          POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          SKIP_TELEGRAM: ${{ github.event.inputs.apercu != '' && '1' || '0' }}
+          MODE_IN: ${{ github.event.inputs.mode }}
+          SCRIPT_IN: ${{ github.event.inputs.script }}
           TZ: Europe/Paris
         run: |
-          M="${{ github.event.inputs.mode }}"; A=""; [ -n "$M" ] && A="--mode $M"
-          S="${{ github.event.inputs.script }}"
+          A=""; [ -n "$MODE_IN" ] && A="--mode $MODE_IN"
+          S="$SCRIPT_IN"
           # depot d'une mise a jour (zip) = video de test avec le script valide
           [ "${{ github.event_name }}" = "push" ] && [ -f scripts/test_panenka.json ] && S="scripts/test_panenka.json"
           [ -n "$S" ] && A="$A --script $S"
-          python main.py $A || { sleep 60; python main.py $A; }
+          python main.py $A || { echo "Nouvel essai en mode images"; ENGINE=images python main.py $A; }
+
+      - name: Copie privee de la video (brouillon visible uniquement par le proprietaire)
+        if: always() && steps.video.outputs.video != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.video.outputs.video }}
+          TITLE: ${{ steps.video.outputs.title }}
+          DUR: ${{ steps.video.outputs.duration }}
+        run: |
+          [ -f "$V" ] || exit 0
+          P="$(dirname "$V")/publication.json"
+          {
+            echo "**$TITLE** ($DUR s) - en attente de validation, a publier manuellement sur TikTok."
+            echo
+            echo "Legende :"
+            echo
+            python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['caption'])" "$P" 2>/dev/null || true
+          } > /tmp/notes.md
+          if ! gh release create "$TAG" "$V" --draft --title "Video du $(TZ=Europe/Paris date +%d/%m/%Y) : $TITLE" \
+               --notes-file /tmp/notes.md; then
+            echo "::warning::copie privee non creee"
+            echo "Permissions demandees par GitHub :"
+            gh api -i "repos/$GITHUB_REPOSITORY/releases?per_page=1" 2>&1 | grep -iE "^HTTP|x-accepted-github-permissions" || true
+          fi
+          {
+            echo "## 🎬 $TITLE ($DUR s)"
+            echo "- Copie privee (connecte a GitHub) : $VIDEOS_PAGE"
+            echo "- Telegram : ${{ steps.video.outputs.telegram }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # ne garder que les videos des 14 derniers jours
+          limit=$(date -d '14 days ago' +%s)
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq '.[] | select(.tagName|startswith("video-")) | "\(.tagName) \(.createdAt)"' |
+          while read -r t c; do
+            [ "$(date -d "$c" +%s)" -lt "$limit" ] && gh release delete "$t" --yes --cleanup-tag || true
+          done
+
+      - name: Apercu chiffre (developpement, illisible sans la cle privee)
+        if: always() && steps.video.outputs.video != '' && github.event.inputs.apercu != ''
+        env:
+          V: ${{ steps.video.outputs.video }}
+          K: ${{ github.event.inputs.apercu }}
+        run: |
+          [ -f "$V" ] || exit 0
+          mkdir -p /tmp/ap && D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$V")
+          for i in 0 1 2 3 4 5 6; do
+            ffmpeg -v error -y -ss $(python3 -c "print($D*($i+0.5)/7)") -i "$V" -frames:v 1 /tmp/ap/f$i.png
+          done
+          python3 - <<'PY'
+          from PIL import Image
+          ims = [Image.open(f"/tmp/ap/f{i}.png").convert("RGB") for i in range(7)]
+          sheet = Image.new("RGB", (7 * 160, 284 + 200))
+          for i, im in enumerate(ims):
+              sheet.paste(im.resize((160, 284)), (i * 160, 0))
+              w, h = im.size
+              sheet.paste(im.crop((int(w * .2), int(h * .12), int(w * .8), int(h * .12 + w * .6))).resize((160, 200)), (i * 160, 284))
+          sheet.save("/tmp/ap/s.jpg", quality=55)
+          PY
+          echo "$K" | base64 -d > /tmp/ap/pub.pem
+          openssl rand -out /tmp/ap/k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:/tmp/ap/k.bin -in /tmp/ap/s.jpg -out /tmp/ap/s.enc
+          echo "APERCU_CLE:$(openssl pkeyutl -encrypt -pubin -inkey /tmp/ap/pub.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/ap/k.bin | base64 -w0)"
+          echo "APERCU:$(base64 -w0 /tmp/ap/s.enc)"
 
       - name: Ranger le nouveau jeton TikTok dans les secrets chiffres
         if: always()
@@ -113,26 +276,34 @@ jobs:
           [ -n "$GH_TOKEN" ] && gh secret set TIKTOK_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < "$F" || echo "jeton non mis a jour"
           rm -f "$F"
 
-      - name: Video telechargeable 7 jours
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: video-${{ github.run_number }}
-          path: output/**/*.mp4
-          retention-days: 7
-          if-no-files-found: ignore
-
       - name: Historique
+        if: always()
         run: |
-          git pull -q --rebase || true
-          git add data/ && git commit -qm "Video du $(date +%F)" && git push || echo "rien"
+          git add data/
+          git diff --cached --quiet && { echo "rien"; exit 0; }
+          git commit -qm "Video du $(date +%F)"
+          for i in 1 2 3; do
+            git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 5
+          done
+          echo "historique non enregistre"
 
       - name: Alerte Telegram si echec
         if: failure()
         env:
-          T: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          C: ${{ secrets.TELEGRAM_CHAT_ID }}
+          T: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN || secrets.BOT_TOKEN }}
+          C: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHATID || secrets.CHAT_ID }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           [ -z "$T" ] && exit 0
+          [ -z "$C" ] && [ -s "$STATE_DIR/telegram_chat_id" ] && C=$(cat "$STATE_DIR/telegram_chat_id")
           [ -z "$C" ] && C=$(curl -s "https://api.telegram.org/bot$T/getUpdates" | python3 -c "import sys,json;r=json.load(sys.stdin).get('result',[]);print(next((str(u['message']['chat']['id']) for u in reversed(r) if 'message' in u),''))")
-          curl -s "https://api.telegram.org/bot$T/sendMessage" --data-urlencode "chat_id=$C" --data-urlencode "text=La video du jour a echoue : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          [ -z "$C" ] && exit 0
+          curl -s -o /dev/null "https://api.telegram.org/bot$T/sendMessage" --data-urlencode "chat_id=$C" --data-urlencode "text=La video du jour a echoue : $URL"
+
+      - name: Signaler si Telegram n'a pas fonctionne
+        if: steps.video.outputs.telegram == 'echec'
+        run: |
+          echo "::warning::Video prete mais non envoyee sur Telegram. Copie privee : $VIDEOS_PAGE"
+          # mettre ALERTE_TELEGRAM=1 (variable du depot) pour etre prevenu par e-mail GitHub
+          [ "${{ vars.ALERTE_TELEGRAM }}" = "1" ] && exit 1 || exit 0

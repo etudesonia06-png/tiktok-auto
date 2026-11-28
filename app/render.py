@@ -10,6 +10,12 @@ ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv4
        "-r", str(config.FPS)]
 
 
+def _fps(video: Path) -> str:
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate",
+                        "-of", "default=nw=1:nk=1", str(video)], capture_output=True, text=True)
+    return (r.stdout.strip() or str(config.FPS))
+
+
 def _run(cmd: list[str]):
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
@@ -39,6 +45,7 @@ def _scene_clip(sc: dict, i: int, dest: Path):
 def render(scenes: list[dict], ass: Path, dest: Path, workdir: Path,
            music: Path | None = None, video: Path | None = None, sfx: Path | None = None) -> Path:
     workdir.mkdir(parents=True, exist_ok=True)
+    is3d = video is not None
     # 1. piste image : vidéo 3D Blender déjà rendue, sinon une séquence par scène
     if video is None:
         clips = []
@@ -65,8 +72,11 @@ def render(scenes: list[dict], ass: Path, dest: Path, workdir: Path,
         k = len(scenes)
         inputs += ["-i", str(sfx)]
         filt[-1] = filt[-1].replace("[voice]", "[v0]")
-        filt.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo[fx];"
-                    "[v0][fx]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[voice]")
+        total = sum(sc["duration"] for sc in scenes)
+        # duration=longest + atrim : avec duration=first, le délai de loudnorm coupait les 3 dernières secondes
+        filt.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo,apad[fx];"
+                    "[v0][fx]amix=inputs=2:duration=longest:normalize=0,"
+                    f"atrim=0:{total:.3f},alimiter=limit=0.95[voice]")
     _run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(filt),
           "-map", "[voice]", "-c:a", "aac", "-b:a", "192k", str(voice)])
 
@@ -77,11 +87,19 @@ def render(scenes: list[dict], ass: Path, dest: Path, workdir: Path,
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), "-i", str(voice)]
     if music and music.exists():
         cmd += ["-stream_loop", "-1", "-i", str(music), "-filter_complex",
-                f"[0:v]{vf}[v];[2:a]volume=0.10[m];[1:a][m]amix=inputs=2:duration=first:"
+                f"[0:v]{vf}[v];[2:a]volume=0.12[m];[1:a][m]amix=inputs=2:duration=first:"
                 f"dropout_transition=0[a]", "-map", "[v]", "-map", "[a]"]
     else:
         cmd += ["-vf", vf, "-map", "0:v", "-map", "1:a"]
-    cmd += [*ENC, "-profile:v", "high", "-c:a", "aac", "-b:a", "192k", "-shortest",
+    # vidéo 3D : on garde sa cadence native (25 i/s) au lieu de dupliquer des images ; débit HD élevé
+    # (Telegram reçoit au besoin une copie recompressée sous 50 Mo, voir publish.py)
+    enc = list(ENC)
+    if is3d:
+        enc[enc.index("-r") + 1] = _fps(video)
+        enc[enc.index("-preset") + 1] = "medium"
+        enc[enc.index("-crf") + 1] = "18"
+    cmd += [*enc, "-maxrate", "6500k", "-bufsize", "13000k", "-profile:v", "high",
+            "-c:a", "aac", "-b:a", "160k", "-shortest",
             "-movflags", "+faststart", str(dest)]
     _run(cmd)
     return dest

@@ -1,4 +1,8 @@
 edge-tts>=7.0
+piper-tts>=1.2
 requests>=2.31
 numpy>=1.26
 Pillow>=10.0
+mediapipe
+opencv-python-headless
+gradio_client

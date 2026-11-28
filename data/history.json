@@ -10,7 +10,7 @@
     "caption": "Tu aurais tenu combien de temps à sa place ? 👇\n\n#pourtoi #etudiant #algerie #paris #histoirevraie",
     "best_time": "19:00",
     "status": "en attente de validation",
-    "telegram": false
+    "telegram": true
   },
   {
     "date": "2026-11-28",
@@ -23,6 +23,96 @@
     "caption": "Il est trop fort ce lion 😂 Et toi, tu aurais parié sur qui ? 👇\n\n#pourtoi #football #humour #supporters #animation3d",
     "best_time": "19:00",
     "status": "en attente de validation",
-    "telegram": false
+    "telegram": true
+  },
+  {
+    "date": "2026-11-28",
+    "title": "Le podium qui dérape",
+    "topic": "La troisième place de la France au relais mixte de Kontiolahti, racontée comme un match de football",
+    "mode": "football",
+    "engine": "3d",
+    "duration": 66.7,
+    "video": "output/2026-11-28/tiktok_2026-11-28.mp4",
+    "caption": "Les Bleus prennent la troisième place à Kontiolahti : le lion transforme le podium en match de football. Toi, tu célèbres ou tu réclames le titre ?\n\n#biathlon #sportfrançais #humourfoot #pourtoi",
+    "best_time": "19:00",
+    "status": "en attente de validation",
+    "telegram": true,
+    "text_source": "Pollinations",
+    "tiktok": "désactivé (publication manuelle après validation)"
+  },
+  {
+    "date": "2026-11-28",
+    "title": "Le ballon invisible",
+    "topic": "Angers-Lens : le supporter qui regarde le direct sans voir le ballon",
+    "mode": "football",
+    "engine": "3d",
+    "duration": 77.3,
+    "video": "output/2026-11-28/tiktok_2026-11-28.mp4",
+    "caption": "Un match suivi à l’aveugle, ça compte quand même comme du soutien ? Et toi, tu soutiens qui ?\n\n#football #humourfoot #supporters #pourtoi",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true,
+    "text_source": "Pollinations",
+    "tiktok": "désactivé (publication manuelle après validation)"
+  },
+  {
+    "date": "2026-11-28",
+    "title": "Son premier mois à Paris",
+    "topic": "Le premier mois de Yanis à Paris",
+    "mode": "series",
+    "engine": "images",
+    "duration": 81.7,
+    "video": "output/2026-11-28/tiktok_2026-11-28.mp4",
+    "caption": "Tu aurais tenu combien de temps à sa place ? 👇\n\n#pourtoi #etudiant #algerie #paris #histoirevraie",
+    "best_time": "19:00",
+    "status": "en attente de validation",
+    "telegram": true,
+    "text_source": "secours",
+    "tiktok": "désactivé (publication manuelle après validation)"
+  },
+  {
+    "date": "2026-11-28",
+    "title": "Le canapé hors-jeu",
+    "topic": "Le Real stoppé net : un match imaginaire qui déclenche une dispute familiale autour de la télécommande",
+    "mode": "series",
+    "engine": "images",
+    "duration": 86.3,
+    "video": "output/2026-11-28/tiktok_2026-11-28.mp4",
+    "caption": "Le canapé est-il vraiment coupable, ou Pommeau cache-t-il autre chose ? Donne ta théorie avant l’ouverture de l’enveloppe !\n\n#humour #fruits #famille #pourtoi",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true,
+    "text_source": "Pollinations",
+    "tiktok": "désactivé (publication manuelle après validation)"
+  },
+  {
+    "date": "2026-11-28",
+    "title": "Le courrier à 5 000 %",
+    "topic": "La taxe foncière et la confusion entre euros et francs, détournées en quiproquo familial",
+    "mode": "series",
+    "engine": "ia",
+    "duration": 79.1,
+    "video": "output/2026-11-28/tiktok_2026-11-28.mp4",
+    "caption": "Une histoire de conversion, de courrier inquiétant et de tartines suspectes dans la cuisine familiale. Tu ouvrirais le recommandé ou tu le cacherais à Pommeau ?\n\n#humourfrancais #famille #taxefonciere #pourtoi",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true,
+    "text_source": "Pollinations",
+    "tiktok": "désactivé (publication manuelle après validation)"
+  },
+  {
+    "date": "2026-11-29",
+    "title": "Le penalty du salon",
+    "topic": "L’exploit des Voltigeurs de Châteaubriant face au Vendée FC La Roche, décidé aux tirs au but",
+    "mode": "series",
+    "engine": "ia",
+    "duration": 87.2,
+    "video": "output/2026-11-29/tiktok_2026-11-29.mp4",
+    "caption": "Un exploit aux tirs au but inspire un derby… dans la cuisine. Qui mérite de tirer le prochain penalty ?\n\n#pourtoi #humourfrancais #football #famille",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true,
+    "text_source": "Pollinations",
+    "tiktok": "désactivé (publication manuelle après validation)"
   }
 ]
