@@ -218,13 +218,17 @@ def _call_github_models(prompt: str) -> dict:
 
 def _call_pollinations(prompt: str) -> dict:
     """Relais gratuit limité à une réponse toutes les 45 s : on attend puis on réessaie."""
+    import os
+    key = os.getenv("POLLINATIONS_KEY", "").strip()
+    url, hdr = (("https://gen.pollinations.ai/v1/chat/completions", {"Authorization": f"Bearer {key}"}) if key
+                else ("https://text.pollinations.ai/openai", {}))
     for attempt in range(3):
         try:
-            return _openai_like("https://text.pollinations.ai/openai", {}, "openai", prompt)
-        except RuntimeError as e:
-            if "402" not in str(e) and "429" not in str(e) or attempt == 2:
+            return _openai_like(url, hdr, "openai", prompt)
+        except Exception as e:  # limite gratuite ou JSON tronqué : on attend puis on redemande
+            if attempt == 2 or ("401" in str(e) or "403" in str(e)):
                 raise
-            print("[script] Pollinations : limite gratuite, nouvel essai dans 50 s")
+            print(f"[script] Pollinations : {str(e)[:80]} ; nouvel essai dans 50 s")
             time.sleep(50)
 
 

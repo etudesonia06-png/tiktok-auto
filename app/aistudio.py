@@ -152,24 +152,80 @@ def scene_prompt(script: dict, sc: dict, i: int, n: int) -> str:
 
 
 # ---------------------------------------------------------------- génération d'images (gratuite)
+POLL_KEY = os.getenv("POLLINATIONS_KEY", "").strip()
+HF_TOKEN = os.getenv("HF_TOKEN", "").strip()
+HF_SPACES = [s for s in os.getenv("HF_SPACES", "black-forest-labs/FLUX.1-schnell,"
+                                  "multimodalart/FLUX.1-merged").split(",") if s]
+_dead = set()
+
+
 def _pollinations(prompt: str, seed: int, dest: Path) -> bool:
+    """Pollinations (Flux) : gratuit avec une clé de compte (secret POLLINATIONS_KEY), parfois sans."""
     q = urllib.parse.quote(prompt[:1800], safe="")
-    urls = [f"https://image.pollinations.ai/prompt/{q}?width={W}&height={H}&seed={seed}&model=flux"
-            f"&nologo=true&private=true&enhance=false&safe=true"]
-    for attempt in range(5):
+    params = f"width={W}&height={H}&seed={seed}&model=flux&nologo=true&private=true&enhance=false&safe=true"
+    hdr = {"Authorization": f"Bearer {POLL_KEY}"} if POLL_KEY else {}
+    urls = ([f"https://gen.pollinations.ai/image/{q}?{params}"] if POLL_KEY else []) + \
+        [f"https://image.pollinations.ai/prompt/{q}?{params}"]
+    for attempt in range(3):
         for url in urls:
             try:
-                r = requests.get(url, timeout=240)
+                r = requests.get(url, headers=hdr, timeout=240)
                 ct = r.headers.get("content-type", "")
                 if r.status_code == 200 and ct.startswith("image") and len(r.content) > 30000:
                     dest.write_bytes(r.content)
                     return True
-                msg = r.text[:160] if not ct.startswith("image") else f"{len(r.content)} octets"
-                print(f"   [image] essai {attempt + 1} : HTTP {r.status_code} {msg}")
+                print(f"   [image] Pollinations HTTP {r.status_code} {r.text[:120] if not ct.startswith('image') else ''}")
+                if r.status_code in (401, 402, 403):
+                    return False  # compte requis : inutile d'insister
             except Exception as e:
-                print(f"   [image] essai {attempt + 1} : {str(e)[:160]}")
-        time.sleep(20 + 20 * attempt)
+                print(f"   [image] Pollinations : {str(e)[:160]}")
+        time.sleep(15 + 15 * attempt)
     return False
+
+
+def _hf_space(prompt: str, seed: int, dest: Path) -> bool:
+    """Démos publiques FLUX sur Hugging Face (gratuites, quota limité ; HF_TOKEN facultatif l'augmente)."""
+    try:
+        from gradio_client import Client
+    except ImportError:
+        return False
+    for space in HF_SPACES:
+        if space in _dead:
+            continue
+        try:
+            kw = {"token": HF_TOKEN} if HF_TOKEN else {}
+            try:
+                cl = Client(space, verbose=False, **kw)
+            except TypeError:
+                cl = Client(space, **({"hf_token": HF_TOKEN} if HF_TOKEN else {}))
+            res = cl.predict(prompt[:1500], seed, False, 1088, 1920, 4, api_name="/infer")
+            path = res[0] if isinstance(res, (list, tuple)) else res
+            if isinstance(path, dict):
+                path = path.get("path") or path.get("url")
+            data = Path(path).read_bytes()
+            if len(data) > 20000:
+                dest.write_bytes(data)
+                return True
+        except Exception as e:
+            msg = str(e)[:200]
+            print(f"   [image] {space} : {msg}")
+            if "quota" in msg.lower() or "exceeded" in msg.lower() or "not found" in msg.lower():
+                _dead.add(space)
+    return False
+
+
+def fetch_image(prompt: str, seed: int, dest: Path) -> str:
+    """Essaie les sources gratuites dans l'ordre ; renvoie le nom de la source ou ''."""
+    order = ([("Pollinations", _pollinations)] if POLL_KEY else []) + [("Hugging Face", _hf_space)] + \
+        ([] if POLL_KEY else [("Pollinations", _pollinations)])
+    for name, fn in order:
+        if name in _dead:
+            continue
+        if fn(prompt, seed, dest):
+            return name
+        if name == "Pollinations" and not POLL_KEY:
+            _dead.add(name)
+    return ""
 
 
 def generate_images(script: dict, scenes: list[dict], work: Path) -> list[Path | None]:
@@ -180,10 +236,11 @@ def generate_images(script: dict, scenes: list[dict], work: Path) -> list[Path |
     script["_cast_ids"] = list(dict.fromkeys(sc["speaker"] for sc in scenes))
     for i, sc in enumerate(scenes):
         dest = work / f"ai_{i:02d}.jpg"
-        ok, faces = False, 0
+        ok, faces, src_name = False, 0, ""
         for k in range(3):
             prompt = scene_prompt(script, sc, i, len(scenes))
-            if not _pollinations(prompt, base + i * 7 + k * 1000, dest):
+            src_name = fetch_image(prompt, base + i * 7 + k * 1000, dest)
+            if not src_name:
                 break
             img = cv2.imread(str(dest))
             if img is None:
@@ -196,7 +253,7 @@ def generate_images(script: dict, scenes: list[dict], work: Path) -> list[Path |
             if faces:
                 break
             print(f"   [image] scène {i + 1} : aucun visage détecté, nouvel essai")
-        print(f"   image {i + 1}/{len(scenes)} : {'OK' if ok else 'ÉCHEC'}, {faces} visage(s)")
+        print(f"   image {i + 1}/{len(scenes)} : {('OK (' + src_name + ')') if ok else 'ÉCHEC'}, {faces} visage(s)")
         out.append(dest if ok else None)
         time.sleep(3)
     return out
