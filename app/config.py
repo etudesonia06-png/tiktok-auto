@@ -61,4 +61,4 @@ SCHEDULE = {0: "football", 1: "series", 2: "football", 3: "football", 4: "series
 TARGET_SECONDS = (65, 90)  # durée visée : > 1 minute (éligible au Creator Rewards Program)
 WORDS_PER_SECOND = 2.75    # débit moyen mesuré des voix françaises utilisées
 OFFLINE = os.getenv("OFFLINE", "0") == "1"
-ENGINE = os.getenv("ENGINE", "blender")  # "blender" (personnages 3D) ou "images"
+ENGINE = os.getenv("ENGINE", "ia")  # "ia" (personnages-fruits IA animés), "blender" (3D) ou "images"

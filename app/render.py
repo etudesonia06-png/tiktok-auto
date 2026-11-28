@@ -10,6 +10,12 @@ ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv4
        "-r", str(config.FPS)]
 
 
+def _fps(video: Path) -> str:
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate",
+                        "-of", "default=nw=1:nk=1", str(video)], capture_output=True, text=True)
+    return (r.stdout.strip() or str(config.FPS))
+
+
 def _run(cmd: list[str]):
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
@@ -39,6 +45,7 @@ def _scene_clip(sc: dict, i: int, dest: Path):
 def render(scenes: list[dict], ass: Path, dest: Path, workdir: Path,
            music: Path | None = None, video: Path | None = None, sfx: Path | None = None) -> Path:
     workdir.mkdir(parents=True, exist_ok=True)
+    is3d = video is not None
     # 1. piste image : vidéo 3D Blender déjà rendue, sinon une séquence par scène
     if video is None:
         clips = []
@@ -84,8 +91,14 @@ def render(scenes: list[dict], ass: Path, dest: Path, workdir: Path,
                 f"dropout_transition=0[a]", "-map", "[v]", "-map", "[a]"]
     else:
         cmd += ["-vf", vf, "-map", "0:v", "-map", "1:a"]
-    # débit plafonné : une vidéo de 90 s reste sous la limite de 50 Mo des bots Telegram
-    cmd += [*ENC, "-maxrate", "3800k", "-bufsize", "7600k", "-profile:v", "high",
+    # vidéo 3D : on garde sa cadence native (25 i/s) au lieu de dupliquer des images ; débit HD élevé
+    # (Telegram reçoit au besoin une copie recompressée sous 50 Mo, voir publish.py)
+    enc = list(ENC)
+    if is3d:
+        enc[enc.index("-r") + 1] = _fps(video)
+        enc[enc.index("-preset") + 1] = "medium"
+        enc[enc.index("-crf") + 1] = "18"
+    cmd += [*enc, "-maxrate", "6500k", "-bufsize", "13000k", "-profile:v", "high",
             "-c:a", "aac", "-b:a", "160k", "-shortest",
             "-movflags", "+faststart", str(dest)]
     _run(cmd)

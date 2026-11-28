@@ -13,10 +13,11 @@ SCHEMA_HINT = """Réponds UNIQUEMENT avec un JSON valide de cette forme :
   "topic": "sujet choisi",
   "title": "titre court (max 6 mots)",
   "hook": "texte affiché à l'écran pendant les 2 premières secondes (max 7 mots)",
-  "setting": "décor principal : stadium (stade), apartment (petit appartement parisien), street (rue de Paris la nuit)",
-  "cast": [{"id": "un id parmi : lion, supporter_rouge, supporter_vert, supporter_bleu, yanis, nadia, amar, sofiane", "colors": ["#hex maillot", "#hex bande"]}],
+  "setting": "décor principal : stadium, apartment, street (ou garden, kitchen pour le style fruits)",
+  "setting_prompt": "décor détaillé en anglais (style fruits uniquement)",
+  "cast": [{"id": "un id parmi les personnages disponibles", "colors": ["#hex maillot", "#hex bande"]}],
   "scenes": [
-    {"speaker": "id du personnage qui parle", "narration": "réplique dite par ce personnage (ou narration)", "visual": "mots-clés EN ANGLAIS (secours)", "onscreen": "1 à 4 mots forts affichés en gros (optionnel)"}
+    {"speaker": "id du personnage qui parle", "narration": "réplique dite par ce personnage", "emotion": "émotion de celui qui parle", "reaction": "émotion de ceux qui écoutent", "gesture": "geste de celui qui parle", "visual": "mots-clés EN ANGLAIS (secours)", "onscreen": "1 à 4 mots forts affichés en gros (optionnel)"}
   ],
   "description": "description TikTok (1 à 2 phrases, avec une question pour faire commenter)",
   "hashtags": ["#exemple", "..."],
@@ -28,18 +29,24 @@ SCHEMA_HINT = """Réponds UNIQUEMENT avec un JSON valide de cette forme :
 def _prompt(mode: str, candidates: list[dict], history: list[dict], insights: str) -> str:
     recent = ", ".join(h.get("topic", "") for h in history[-14:]) or "aucun"
     words_min, words_max = word_range()
+    CAST = CAST_FRUITS if config.ENGINE == "ia" else CAST_3D
     base = f"""Tu es un scénariste TikTok francophone expert en vidéos virales et respectueuses des règles de TikTok.
 Écris une vidéo verticale ORIGINALE en français, durée parlée {config.TARGET_SECONDS[0]}-{config.TARGET_SECONDS[1]} secondes.
 IMPÉRATIF DE LONGUEUR : entre {words_min} et {words_max} mots de narration AU TOTAL (compte-les), en 10 à 14 scènes
 de 14 à 24 mots chacune. Un script trop court est refusé.
-Personnages 3D disponibles (2 à 3 par vidéo) : lion (mascotte du compte, drôle et chambreur, voix grave),
-supporter_rouge (supporter fougueux), supporter_vert (supporter barbu, rapide et moqueur),
-supporter_bleu (une supportrice, maligne et ironique) ; adapte leurs "colors" aux équipes du sujet (codes hex).
-Pour la série : yanis (24 ans), nadia (sa mère, porte un foulard), amar (son père, moustache),
-sofiane (son cousin, casquette, blagueur).
+{CAST}
 Chaque scène est une réplique d'UN personnage ("speaker") ; écris des dialogues vivants qui s'enchaînent.
+Tu diriges aussi les acteurs 3D : pour chaque scène, "emotion" et "reaction" parmi
+joie, rire, colere, surprise, triste, malice, gene, fier, neutre ; "gesture" parmi
+explique, pointe, bras_leves, haussement, facepalm, croise, poing, repos. Varie-les pour que ce soit vivant.
+MÉTHODE : imagine d'abord 3 idées de sketch différentes, garde UNIQUEMENT la plus drôle et la plus surprenante.
+Humour : situation absurde mais crédible, personnages aux caractères opposés, malentendu ou mauvaise foi,
+escalade (règle de trois), une vraie blague ou réplique qui fait mouche toutes les 2 ou 3 répliques,
+un rappel (callback) d'une blague du début, et une chute finale inattendue. Humour bienveillant, jamais méchant.
 Règles :
-- Phrase d'accroche choc dans la 1re scène (curiosité, chiffre, promesse), compréhensible sans le son.
+- LES 3 PREMIÈRES SECONDES DÉCIDENT DE TOUT : la 1re réplique (8 à 14 mots) doit accrocher immédiatement
+  (phrase absurde, provocation drôle, situation intrigante ou question qui pique), compréhensible sans le son
+  grâce au "hook" affiché. Pas d'introduction, pas de « Salut tout le monde ».
 - Phrases courtes, langage parlé naturel, tutoiement, rythme rapide, une relance toutes les 10 secondes.
 - Aucune fausse information, aucun contenu choquant, politique clivant ou trompeur. Pas de marque déposée.
 - Terminer par un appel à l'action naturel (s'abonner pour la suite / commenter).
@@ -47,7 +54,23 @@ Règles :
 Sujets déjà traités récemment (à éviter) : {recent}
 Ce qui a le mieux marché jusqu'ici : {insights or "pas encore de données"}
 """
-    if mode == "series":
+    if config.ENGINE == "ia":
+        sport = [c for c in candidates if c.get("source") == "sport"]
+        cands = _fmt((sport + [c for c in candidates if c not in sport]) if mode == "football" else candidates, 30)
+        focus = {"football": "un sketch autour de l'actualité FOOT du jour (match, transfert, résultat), avec Ananas "
+                             "et Bananou en supporters, dans un salon devant le match ou au stade",
+                 "series": "un ÉPISODE de la série familiale des fruits (Fraisette, Pommeau, Mamie Orange, "
+                           "Cerisette...) : dispute, secret, quiproquo, avec une fin en suspens pour la suite",
+                 }.get(mode, "un sketch sur la tendance la plus prometteuse du jour pour un public 16-35 ans, "
+                             "vécue par les personnages-fruits comme une situation de la vie quotidienne")
+        base += f"""
+Format : {focus}. Pars d'une VRAIE tendance du jour ci-dessous (la citer ou la détourner), sans fausse
+information. Une phrase choc dès la 1re réplique, des répliques courtes et percutantes, une chute inattendue,
+puis une question finale qui pousse à commenter.
+Tendances du jour :
+{cands}
+"""
+    elif mode == "series":
         base += f"""
 Format : ÉPISODE COURT de la série « {config.SERIES_NAME} ».
 Contexte : {config.SERIES_CONTEXT}
@@ -83,6 +106,29 @@ ce qui permet une vidéo utile, surprenante ou émouvante, et évite les faits d
 {cands}
 """
     return base + "\n" + SCHEMA_HINT
+
+
+CAST_3D = """Personnages 3D disponibles (2 à 3 par vidéo) : lion (mascotte du compte, drôle et chambreur, voix grave),
+supporter_rouge (supporter fougueux), supporter_vert (supporter barbu, rapide et moqueur),
+supporter_bleu (une supportrice, maligne et ironique) ; adapte leurs "colors" aux équipes du sujet (codes hex).
+Pour la série : yanis (24 ans), nadia (sa mère, porte un foulard), amar (son père, moustache),
+sofiane (son cousin, casquette, blagueur).
+"""
+
+CAST_FRUITS = """Style : comme les séries virales « fruits » de TikTok (personnages à tête de fruit, façon film d'animation),
+avec de vrais dialogues de sitcom / drama familial drôle, des rebondissements et des répliques cultes.
+Personnages récurrents (2 à 3 par vidéo, ids à utiliser) :
+- fraise : Fraisette, la trentaine, élégante, dramatique, susceptible, toujours dans l'excès ;
+- pomme : Pommeau, la quarantaine, barbu, mari de Fraisette, de mauvaise foi, gourmand ;
+- citron : Citronnelle, 20 ans, la voisine piquante, ironique, qui sait tout sur tout le monde ;
+- banane : Bananou, 20 ans, fan de foot, naïf et maladroit, rêve de devenir influenceur ;
+- orange : Mamie Orange, la grand-mère, douce en apparence mais redoutable, punchlines imparables ;
+- avocat : Avocado, étudiant calme et blasé, toujours un plan foireux ;
+- ananas : Ananas, supporter de foot surexcité (mascotte du compte), chambreur ;
+- cerise : Cerisette, 8 ans, petite fille maligne qui dit toujours la vérité au pire moment.
+Ajoute "setting_prompt" : le décor en ANGLAIS, détaillé et réaliste (ex : "a sunny garden of a modern house
+with flower bushes and a terrace"), et choisis "setting" parmi garden, kitchen, apartment, street, stadium.
+"""
 
 
 def word_range() -> tuple[int, int]:
@@ -218,9 +264,28 @@ def _validate(s: dict) -> dict:
     s.setdefault("hook", s["title"])
     s.setdefault("description", s["title"])
     s.setdefault("best_time", "19:00")
-    if s.get("setting") not in ("stadium", "apartment", "street"):
+    if s.get("setting") not in ("stadium", "apartment", "street", "garden", "kitchen"):
         s["setting"] = {"series": "apartment", "trend": "street"}.get(s.get("mode"), "stadium")
+    for i, sc in enumerate(scenes):
+        e = _norm(sc.get("emotion"), EMOTIONS, "")
+        sc["emotion"] = e or ("surprise" if i == 0 else ("joie" if i == len(scenes) - 1 else "neutre"))
+        sc["reaction"] = _norm(sc.get("reaction"), EMOTIONS, "neutre")
+        sc["gesture"] = _norm(sc.get("gesture"), GESTURES, "explique")
     return s
+
+
+EMOTIONS = ("joie", "rire", "colere", "surprise", "triste", "malice", "gene", "fier", "neutre")
+GESTURES = ("explique", "pointe", "bras_leves", "haussement", "facepalm", "croise", "poing", "repos")
+_ALIAS = {"colère": "colere", "gêne": "gene", "gêné": "gene", "content": "joie", "heureux": "joie",
+          "étonné": "surprise", "etonne": "surprise", "moqueur": "malice", "taquin": "malice", "énervé": "colere",
+          "fierte": "fier", "fierté": "fier", "pointer": "pointe", "hausse_epaules": "haussement",
+          "bras_croises": "croise", "bras levés": "bras_leves"}
+
+
+def _norm(v, allowed, default):
+    v = str(v or "").strip().lower().replace(" ", "_")
+    v = _ALIAS.get(v, v)
+    return v if v in allowed else default
 
 
 def _sc(speaker, narration, onscreen=""):

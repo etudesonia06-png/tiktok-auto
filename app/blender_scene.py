@@ -2,18 +2,22 @@
 
     blender -b --factory-startup -P app/blender_scene.py -- spec.json dossier_images/
 
-Construit un décor (stade, studio parisien ou rue de Paris la nuit), des personnages réutilisables
-(mascotte lion, supporters, personnages de la série), les anime (bouche synchronisée sur la voix,
-regards et corps tournés vers celui qui parle, sourcils expressifs, clignements, respiration, gestes),
-place la caméra plan par plan (plans larges, rapprochés, contre-plongée, plans de réaction, plans à deux)
-et rend les images avec Cycles sur CPU (aucune carte graphique requise).
+Construit un décor (stade de nuit avec vraie foule, studio parisien, rue de Paris), des personnages
+articulés (squelette, paupières, sourcils, bouche à visèmes — voir blender_chars.py), joue la scène
+(synchro labiale image par image, émotions, gestes, réactions des personnages qui écoutent),
+place la caméra plan par plan avec un éclairage de cinéma (lumière principale, d'appoint et contre-jour)
+et rend les images en vraie HD avec Cycles sur CPU (aucune carte graphique requise).
 """
 import json
 import math
+import os
 import random
 import sys
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import blender_chars as BC  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 SPEC = json.load(open(ARGS[0], encoding="utf-8"))
@@ -122,148 +126,6 @@ def rgba_output(node):
     return next(o for o in node.outputs if o.type == "RGBA")
 
 
-SKINS = ["#f1c27d", "#c68642", "#8d5524", "#e0ac69", "#ffdbac", "#a0522d"]
-HAIR = (0.025, 0.018, 0.014)
-GREY = (0.45, 0.45, 0.47)
-
-
-# ---------------------------------------------------------------- visages
-def face(head, r, front_y, skin, mouth_pos=None, nose=True, brow_col=HAIR):
-    """Yeux (blanc, iris, pupille, reflet), sourcils, nez, bouche.
-    Renvoie (bouche, yeux, sourcils)."""
-    eyes, brows = [], []
-    er = r * 0.24
-    for sx in (-1, 1):
-        w = sphere((sx * r * 0.36, front_y * 0.84, r * 0.16), er, (0.96, 0.96, 0.96), head, rough=0.15)
-        sphere((0, -er * 0.8, 0), er * 0.56, (0.22, 0.11, 0.04), w, scale=(1, 0.45, 1), rough=0.1)   # iris
-        sphere((0, -er * 0.97, 0), er * 0.3, (0.01, 0.01, 0.01), w, scale=(1, 0.35, 1), rough=0.05)  # pupille
-        sphere((er * 0.2, -er * 1.08, er * 0.22), er * 0.12, (1, 1, 1), w, rough=0.02, emission=0.6)  # reflet
-        eyes.append(w)
-        bp = empty(head.name + f"_brow{sx}", (sx * r * 0.36, front_y * 0.93, r * 0.44), head)
-        cylinder((0, 0, 0), er * 0.22, er * 1.6, brow_col, bp, rot=(0, math.pi / 2, sx * -0.12), bevel=False,
-                 verts=10)
-        brows.append((bp, sx))
-    if nose:
-        sphere((0, front_y * 1.02, -r * 0.05), r * 0.13, tuple(c * 0.85 for c in skin), head, scale=(1, 1.1, 0.9))
-    mouth = sphere(mouth_pos or (0, front_y * 0.95, -r * 0.4), r * 0.24, (0.28, 0.03, 0.05),
-                   head, scale=(1.35, 0.5, 0.25), rough=0.3)
-    sphere((0, 0.01, 0.06), r * 0.2, (0.95, 0.92, 0.9), mouth, scale=(0.9, 0.6, 0.4))  # dents
-    return mouth, eyes, brows
-
-
-def hair(head, r, style, col, col2):
-    """Coiffures et accessoires réutilisables."""
-    if style in ("short", "grey_moustache", "beard", "ponytail", "curly"):
-        hc = GREY if style == "grey_moustache" else HAIR
-        sphere((0, r * 0.14, r * 0.34), r * 1.0, hc, head, scale=(1.03, 1.02, 0.72), rough=0.8)
-    if style == "curly":
-        for k in range(14):
-            a = k / 14 * 2 * math.pi
-            sphere((math.cos(a) * r * 0.62, r * 0.1 + math.sin(a) * r * 0.45, r * 0.72), r * 0.26, HAIR, head,
-                   rough=0.9, seg=12)
-    if style == "ponytail":
-        sphere((0, r * 1.0, r * 0.1), r * 0.3, HAIR, head, scale=(0.8, 1, 1.5), rough=0.8)
-    if style == "beard":
-        sphere((0, -r * 0.25, -r * 0.55), r * 0.62, HAIR, head, scale=(1.05, 0.75, 0.6), rough=0.9)
-    if style == "grey_moustache":
-        sphere((0, -r * 0.98, -r * 0.26), r * 0.2, GREY, head, scale=(1.8, 0.6, 0.5), rough=0.9)
-    if style == "scarf":  # foulard
-        sphere((0, r * 0.22, r * 0.1), r * 1.1, col2, head, scale=(1.04, 1, 1.08), rough=0.7)
-        torus((0, -r * 0.42, -r * 0.02), r * 0.86, r * 0.12, col2, head, scale=(0.95, 1, 1.12),
-              rot=(math.radians(80), 0, 0))
-    if style == "cap":  # casquette
-        sphere((0, r * 0.06, r * 0.5), r * 1.02, col, head, scale=(1, 1, 0.6), rough=0.6)
-        cylinder((0, -r * 0.9, r * 0.58), r * 0.5, r * 0.06, col2, head, rot=(math.radians(-10), 0, 0),
-                 scale=(1, 0.9, 1), bevel=False)
-
-
-# ---------------------------------------------------------------- personnages
-def build_human(c, root, supporter):
-    col1, col2 = srgb(c["colors"][0]), srgb(c["colors"][1] if len(c["colors"]) > 1 else "#ffffff")
-    skin = srgb(c.get("skin") or rnd.choice(SKINS))
-    dark = (0.03, 0.03, 0.05)
-    pants = (0.05, 0.07, 0.14) if not supporter else dark
-    body = empty(c["id"] + "_body", (0, 0, 0), root)
-    for sx in (-1, 1):  # jambes + chaussures
-        cylinder((sx * 0.19, 0, 0.3), 0.12, 0.55, pants, body)
-        sphere((sx * 0.19, -0.08, 0.06), 0.15, (0.92, 0.92, 0.92) if supporter else (0.2, 0.12, 0.08), body,
-               scale=(1, 1.5, 0.6))
-    torso = empty(c["id"] + "_torso", (0, 0, 0.62), body)
-    sphere((0, 0, 0.25), 0.52, col1, torso, scale=(1, 0.78, 1.15), rough=0.7)       # maillot / haut
-    if supporter:
-        torus((0, 0, 0.28), 0.5, 0.06, col2, torso, scale=(1, 0.8, 1))               # bande
-        torus((0, 0, 0.76), 0.25, 0.09, col2, torso)                                 # écharpe
-        cylinder((0.12, -0.33, 0.6), 0.07, 0.4, col2, torso, rot=(0.2, 0, 0.1), bevel=False)
-    else:
-        torus((0, 0, 0.76), 0.22, 0.06, col2, torso)                                 # col
-    head = empty(c["id"] + "_head", (0, 0, 1.16), torso)
-    sphere((0, 0, 0), 0.45, skin, head, rough=0.5)
-    for sx in (-1, 1):
-        sphere((sx * 0.45, 0, -0.02), 0.09, skin, head)                              # oreilles
-    style = c.get("hair", "short")
-    if supporter:
-        if style in ("ponytail",):
-            sphere((0, 0.47, 0.0), 0.14, HAIR, head, scale=(0.8, 1, 1.6), rough=0.8)
-        if style == "beard":
-            sphere((0, -0.11, -0.25), 0.28, HAIR, head, scale=(1.05, 0.75, 0.6), rough=0.9)
-        sphere((0, 0.03, 0.36), 0.47, col2, head, scale=(1, 1, 0.47), rough=0.8)     # bonnet
-        torus((0, 0.02, 0.25), 0.375, 0.045, col1, head)
-        sphere((0, 0, 0.6), 0.1, col1, head, rough=0.9)                              # pompon
-    else:
-        hair(head, 0.45, style, col1, col2)
-    mouth, eyes, brows = face(head, 0.45, -0.42, skin,
-                              brow_col=GREY if style == "grey_moustache" else HAIR)
-    arms = []
-    for sx in (-1, 1):
-        sh = empty(c["id"] + f"_arm{sx}", (sx * 0.5, 0, 0.58), torso)
-        cylinder((sx * 0.08, 0, -0.3), 0.09, 0.55, col1, sh, rot=(0, -sx * 0.3, 0))
-        sphere((sx * 0.17, 0, -0.6), 0.12, skin, sh)
-        arms.append((sh, sx))
-    return body, torso, head, mouth, eyes, brows, arms
-
-
-def build_lion(c, root):
-    col = c.get("colors") or ["#ffffff", "#1fa34a", "#f6c21c", "#d62828"]
-    fur, mane, cream = (0.92, 0.55, 0.12), (0.55, 0.22, 0.04), (0.98, 0.85, 0.6)
-    body = empty(c["id"] + "_body", (0, 0, 0), root)
-    for sx in (-1, 1):
-        sphere((sx * 0.25, -0.05, 0.12), 0.2, fur, body, scale=(1, 1.3, 0.8), rough=0.7)
-    cone((0.35, 0.45, 0.35), 0.04, 0.02, 0.8, fur, body, rot=(0.9, 0.6, 0))                # queue
-    sphere((0.62, 0.75, 0.62), 0.1, mane, body, rough=0.9)
-    torso = empty(c["id"] + "_torso", (0, 0, 0.5), body)
-    sphere((0, 0, 0.25), 0.6, srgb(col[0]), torso, scale=(1, 0.85, 1.05), rough=0.6)     # maillot
-    for i, cc in enumerate(col[1:4]):
-        torus((0, 0, 0.12 + i * 0.12), 0.6 - abs(i - 1) * 0.02, 0.05, srgb(cc), torso, scale=(1, 0.85, 1))
-    head = empty(c["id"] + "_head", (0, 0, 1.25), torso)
-    for ring, (rr, nn, sz) in enumerate(((0.6, 18, 0.24), (0.42, 12, 0.22))):            # crinière en 2 couches
-        for k in range(nn):
-            a = k / nn * 2 * math.pi + ring * 0.2
-            sphere((math.cos(a) * rr, 0.16 + ring * 0.1, math.sin(a) * rr), sz, mane, head, rough=0.9, seg=14)
-    sphere((0, 0, 0), 0.52, fur, head, rough=0.6)
-    sphere((0, -0.43, -0.14), 0.24, cream, head, scale=(1.35, 0.8, 0.8))                 # museau
-    sphere((0, -0.63, -0.03), 0.08, (0.1, 0.05, 0.04), head, scale=(1.3, 1, 0.8), rough=0.2)
-    for sx in (-1, 1):
-        sphere((sx * 0.4, 0.02, 0.42), 0.14, fur, head, rough=0.7)                       # oreilles
-        sphere((sx * 0.4, -0.04, 0.42), 0.08, cream, head)
-        for k in range(3):                                                               # moustaches
-            cylinder((sx * 0.36, -0.52, -0.12 + k * 0.05), 0.006, 0.3, (0.95, 0.95, 0.9), head,
-                     rot=(0, math.pi / 2, sx * (0.15 - k * 0.12)), bevel=False, verts=6)
-    mouth, eyes, brows = face(head, 0.52, -0.48, fur, mouth_pos=(0, -0.47, -0.37), nose=False, brow_col=mane)
-    arms = []
-    for sx in (-1, 1):
-        sh = empty(c["id"] + f"_arm{sx}", (sx * 0.58, 0, 0.55), torso)
-        cylinder((sx * 0.08, 0, -0.28), 0.11, 0.5, fur, sh, rot=(0, -sx * 0.3, 0))
-        sphere((sx * 0.16, 0, -0.56), 0.14, fur, sh, rough=0.7)
-        arms.append((sh, sx))
-    return body, torso, head, mouth, eyes, brows, arms
-
-
-def build_character(c, root):
-    t = c.get("type")
-    if t == "lion":
-        return build_lion(c, root)
-    return build_human(c, root, supporter=(t == "supporter"))
-
 
 # ---------------------------------------------------------------- décors
 def world(color, strength):
@@ -354,53 +216,6 @@ def eiffel(loc, s, parent=None):
     return root
 
 
-def build_stadium(home_colors):
-    plane((0, 0, 0), (90, 90), striped("pitch", (0.05, 0.22, 0.04), (0.08, 0.32, 0.06), 0.9))
-    white = mat((0.9, 0.9, 0.9), 0.6)
-    torus((0, 9, 0.01), 4.5, 0.06, (0.9, 0.9, 0.9), None, scale=(1, 1, 0.05))          # rond central
-    box((0, 9, 0.01), (40, 0.12, 0.02), None, material=white)                          # ligne médiane
-    for sx in (-1, 1):                                                                 # but au fond
-        cylinder((sx * 3.6, 22, 1.2), 0.08, 2.4, (0.95, 0.95, 0.95), None, bevel=False)
-    cylinder((0, 22, 2.4), 0.08, 7.3, (0.95, 0.95, 0.95), None, rot=(0, math.pi / 2, 0), bevel=False)
-    # panneaux LED aux couleurs des équipes
-    for i, x in enumerate(range(-18, 19, 6)):
-        col = srgb(home_colors[i % len(home_colors)])
-        box((x, 15, 0.55), (5.8, 0.25, 0.9), col, emission=2.5)
-    # tribunes : foule de points colorés (Voronoi) sur un grand anneau
-    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=26, depth=18, location=(0, 0, 9),
-                                        end_fill_type="NOTHING")
-    stands = bpy.context.active_object
-    bpy.ops.object.shade_smooth()
-    m2 = bpy.data.materials.new("crowd")
-    m2.use_nodes = True
-    nt2 = m2.node_tree
-    b2 = nt2.nodes["Principled BSDF"]
-    vor = nt2.nodes.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 140
-    ramp = nt2.nodes.new("ShaderNodeValToRGB")
-    cols = [srgb(h) for h in home_colors] + [(0.9, 0.9, 0.9), (0.08, 0.08, 0.1), (0.6, 0.1, 0.1)]
-    ramp.color_ramp.interpolation = "CONSTANT"
-    while len(ramp.color_ramp.elements) < len(cols):
-        ramp.color_ramp.elements.new(0.5)
-    for i, (el, cc) in enumerate(zip(ramp.color_ramp.elements, cols)):
-        el.position = i / len(cols)
-        el.color = (*cc, 1)
-    sepc = nt2.nodes.new("ShaderNodeSeparateColor")
-    nt2.links.new(vor.outputs["Color"], sepc.inputs[0])
-    nt2.links.new(sepc.outputs[0], ramp.inputs[0])
-    nt2.links.new(ramp.outputs[0], b2.inputs["Base Color"])
-    nt2.links.new(ramp.outputs[0], b2.inputs["Emission Color"])
-    b2.inputs["Emission Strength"].default_value = 0.35
-    stands.data.materials.append(m2)
-    # projecteurs (pylônes lumineux visibles dans le fond)
-    for x in (-18, 18):
-        light("AREA", (x, 6, 16), 9000, rot=(math.radians(35), math.radians(-40 if x > 0 else 40), 0), size=6)
-        box((x * 1.25, 24, 19), (3.5, 0.3, 1.4), (1, 1, 0.95), emission=8.0)
-    sun = light("SUN", (0, -10, 20), 2.5, rot=(math.radians(50), 0, math.radians(15)))
-    sun.data.angle = math.radians(8)
-    light("AREA", (0, -6, 3), 600, rot=(math.radians(80), 0, 0), size=5)
-    light("AREA", (0, 4, 4), 900, rot=(math.radians(-60), 0, 0), size=6, color=(0.7, 0.8, 1.0))  # contre-jour
-    world((0.05, 0.08, 0.2), 0.6)
-
 
 def build_apartment(accent):
     """Petit studio parisien le soir : parquet, mur, fenêtre sur la tour Eiffel, lit, bureau, lampe."""
@@ -490,33 +305,225 @@ def build_street():
     world((0.025, 0.04, 0.12), 0.9)
 
 
+
+
+def grass_material():
+    """Pelouse : bandes de tonte + variations naturelles + léger relief."""
+    m = bpy.data.materials.new("grass")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = 0.55
+    sin = nt.nodes.new("ShaderNodeMath"); sin.operation = "SINE"
+    gt = nt.nodes.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = 0
+    noise = nt.nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 3.0
+    fine = nt.nodes.new("ShaderNodeTexNoise"); fine.inputs["Scale"].default_value = 180.0
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
+    a, bb = rgba_inputs(mix)
+    a.default_value, bb.default_value = (0.012, 0.075, 0.006, 1), (0.022, 0.12, 0.01, 1)
+    mix2 = nt.nodes.new("ShaderNodeMix"); mix2.data_type = "RGBA"
+    mix2.inputs[0].default_value = 0.25
+    a2, b2 = rgba_inputs(mix2)
+    b2.default_value = (0.03, 0.09, 0.008, 1)
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.25
+    nt.links.new(tc.outputs["Object"], sep.inputs[0])
+    nt.links.new(sep.outputs["Y"], mul.inputs[0])
+    nt.links.new(mul.outputs[0], sin.inputs[0])
+    nt.links.new(sin.outputs[0], gt.inputs[0])
+    nt.links.new(gt.outputs[0], mix.inputs[0])
+    nt.links.new(rgba_output(mix), a2)
+    nt.links.new(noise.outputs["Fac"], mix2.inputs[0])
+    nt.links.new(rgba_output(mix2), b.inputs["Base Color"])
+    nt.links.new(fine.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    b.inputs["Roughness"].default_value = 0.92
+    return m
+
+
+def fan_mesh():
+    """Petit supporter très simple (corps + tête) pour la foule, instancié des milliers de fois."""
+    m = bpy.data.materials.new("fans")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    info = nt.nodes.new("ShaderNodeObjectInfo")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    cols = SPEC.get("crowd_colors") or ["#c1272d", "#006233", "#ffffff"]
+    palette = [srgb(h) for h in cols] + [(0.75, 0.75, 0.75), (0.05, 0.05, 0.06), srgb(cols[0])]
+    while len(ramp.color_ramp.elements) < len(palette):
+        ramp.color_ramp.elements.new(0.5)
+    for i, (el, cc) in enumerate(zip(ramp.color_ramp.elements, palette)):
+        el.position = i / len(palette)
+        el.color = (*cc, 1)
+    nt.links.new(info.outputs["Random"], ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.8
+    skin = mat((0.6, 0.4, 0.28), 0.6)
+    me = bpy.data.meshes.new("fan")
+    verts, faces = [], []
+
+    def blob(cx, cz, rx, rz, seg=8, rings=5):
+        base = len(verts)
+        for i in range(rings + 1):
+            th = math.pi * i / rings
+            for j in range(seg):
+                ph = 2 * math.pi * j / seg
+                verts.append((cx + rx * math.sin(th) * math.cos(ph), rx * 0.8 * math.sin(th) * math.sin(ph),
+                              cz + rz * math.cos(th)))
+        start = len(faces)
+        for i in range(rings):
+            for j in range(seg):
+                a = base + i * seg + j
+                bq = base + i * seg + (j + 1) % seg
+                faces.append((a, bq, bq + seg, a + seg))
+        return start, len(faces)
+
+    body = blob(0, 0.45, 0.22, 0.45)
+    head = blob(0, 1.02, 0.13, 0.15)
+    me.from_pydata(verts, [], faces)
+    me.materials.append(m)
+    me.materials.append(skin)
+    for i in range(head[0], head[1]):
+        me.polygons[i].material_index = 1
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new("fan", me)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def crowd(fan, groups=4):
+    """Tribunes en gradins avec des milliers de supporters (instances). Renvoie les groupes (pour les faire
+    sauter pendant la célébration)."""
+    concrete = mat((0.18, 0.18, 0.2), 0.85)
+    grp = [[] for _ in range(groups)]
+    for k in range(16):
+        r = 30 + k * 1.15
+        z = 1.2 + k * 0.85
+        bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=r + 0.5, depth=0.85, location=(0, 0, z - 0.45),
+                                            end_fill_type="NOTHING")
+        step = bpy.context.active_object
+        step.data.materials.append(concrete)
+        n = int(2 * math.pi * r / 0.62)
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            if math.sin(a) < -0.35:  # pas de public derrière la caméra
+                continue
+            jitter = rnd.uniform(-0.08, 0.08)
+            grp[(i + k) % groups].append((math.cos(a + jitter / r) * r, math.sin(a + jitter / r) * r, z))
+    holders = []
+    for gi, pts in enumerate(grp):
+        me = bpy.data.meshes.new(f"seats{gi}")
+        me.from_pydata(pts, [], [])
+        h = bpy.data.objects.new(f"seats{gi}", me)
+        bpy.context.collection.objects.link(h)
+        h.instance_type = "VERTS"
+        child = fan.copy()
+        bpy.context.collection.objects.link(child)
+        child.parent = h
+        child.location = (0, 0, 0)
+        holders.append(h)
+    fan.hide_render = True
+    fan.hide_viewport = True
+    return holders
+
+
+def build_stadium(home_colors):
+    plane((0, 20, 0), (140, 140), grass_material())
+    white = mat((0.85, 0.85, 0.85), 0.7)
+    torus((0, 14, 0.012), 6.0, 0.06, (0.85, 0.85, 0.85), None, scale=(1, 1, 0.05))      # rond central
+    box((0, 14, 0.01), (60, 0.12, 0.02), None, material=white)                         # ligne médiane
+    box((0, -6, 0.01), (60, 0.12, 0.02), None, material=white)
+    # but au fond avec filet
+    for sx in (-1, 1):
+        cylinder((sx * 3.66, 26, 1.22), 0.07, 2.44, (0.95, 0.95, 0.95), None, bevel=False)
+    cylinder((0, 26, 2.44), 0.07, 7.4, (0.95, 0.95, 0.95), None, rot=(0, math.pi / 2, 0), bevel=False)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=40, y_subdivisions=14, size=1, location=(0, 27.2, 1.25))
+    net = bpy.context.active_object
+    net.scale = (7.4, 2.5, 1)
+    net.rotation_euler = (math.radians(80), 0, 0)
+    wf = net.modifiers.new("wf", "WIREFRAME")
+    wf.thickness = 0.015
+    net.data.materials.append(mat((0.9, 0.9, 0.9), 0.6))
+    # panneaux LED
+    for i, x in enumerate(range(-27, 28, 6)):
+        col = srgb(home_colors[i % len(home_colors)])
+        box((x, 20, 0.5), (5.9, 0.2, 0.9), col, emission=3.0)
+    # tribunes et foule
+    holders = crowd(fan_mesh())
+    # toit et projecteurs
+    for x in (-24, 24):
+        box((x, 30, 22), (8, 1.2, 1.6), (1, 0.98, 0.92), emission=25.0)
+        light("AREA", (x * 0.8, 8, 20), 14000, rot=(math.radians(40), math.radians(-35 if x > 0 else 35), 0), size=8)
+    box((0, 36, 25), (90, 6, 0.6), (0.1, 0.1, 0.12))
+    world((0.012, 0.02, 0.06), 1.0)
+    return holders
+
+
+def build_set(colors):
+    if SETTING == "apartment":
+        build_apartment(colors[0])
+        return [], ((1, 0.85, 0.7), (0.6, 0.7, 1.0))
+    if SETTING == "street":
+        build_street()
+        return [], ((0.85, 0.9, 1.0), (1.0, 0.6, 0.35))
+    return build_stadium(colors), ((1, 0.95, 0.88), (0.65, 0.78, 1.0))
+
+
+def light_rig(key_col, rim_col, spread):
+    """Éclairage « cinéma » des personnages : lumière principale douce, lumière d'appoint, contre-jour."""
+    tgt = empty("light_target", (0, 0, 1.6))
+
+    def aim(L):
+        c = L.constraints.new("TRACK_TO")
+        c.target, c.track_axis, c.up_axis = tgt, "TRACK_NEGATIVE_Z", "UP_Y"
+        return L
+    aim(light("AREA", (-3.2 - spread * 0.3, -4.5, 4.2), 1900, size=3.5, color=key_col))      # principale
+    aim(light("AREA", (3.8 + spread * 0.3, -3.5, 2.2), 220, size=5.0, color=(0.85, 0.9, 1.0)))  # appoint
+    aim(light("AREA", (1.5, 4.0, 4.5), 1600, size=3.0, color=rim_col))                      # contre-jour
+    aim(light("AREA", (-2.0, 3.5, 3.0), 700, size=2.5, color=rim_col))
+
+
 # ---------------------------------------------------------------- rendu
 def setup_render():
     s = bpy.context.scene
-    s.render.engine = "CYCLES"
+    eng = SPEC.get("engine", "CYCLES")
+    if eng == "EEVEE":
+        ids = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
+        s.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in ids else "BLENDER_EEVEE"
+        s.eevee.taa_render_samples = SPEC.get("samples", 32)
+    else:
+        s.render.engine = "CYCLES"
     s.cycles.device = "CPU"
-    s.cycles.samples = SPEC.get("samples", 12)
+    s.cycles.samples = SPEC.get("samples", 16)
     s.cycles.use_adaptive_sampling = True
+    s.cycles.adaptive_threshold = SPEC.get("noise", 0.05)
     s.cycles.use_denoising = True
-    for attr, val in (("denoiser", "OPENIMAGEDENOISE"), ("denoising_prefilter", "FAST"),
-                      ("denoising_input_passes", "RGB_ALBEDO")):
+    for attr, val in (("denoiser", "OPENIMAGEDENOISE"), ("denoising_prefilter", "ACCURATE"),
+                      ("denoising_input_passes", "RGB_ALBEDO_NORMAL"), ("denoising_quality", "HIGH")):
         try:
             setattr(s.cycles, attr, val)
         except Exception:
             pass
-    s.cycles.adaptive_threshold = 0.08
-    s.cycles.max_bounces = 3
-    s.cycles.diffuse_bounces = 1
-    s.cycles.glossy_bounces = 1
+    s.cycles.max_bounces = 4
+    s.cycles.diffuse_bounces = 2
+    s.cycles.glossy_bounces = 2
+    s.cycles.transmission_bounces = 2
     s.cycles.caustics_reflective = False
     s.cycles.caustics_refractive = False
-    s.cycles.transparent_max_bounces = 2
+    s.cycles.transparent_max_bounces = 4
+    s.cycles.blur_glossy = 1.0
+    s.render.use_motion_blur = bool(SPEC.get("motion_blur", True))
+    s.render.motion_blur_shutter = 0.45
     s.render.use_persistent_data = True
     s.render.resolution_x, s.render.resolution_y = SPEC["width"], SPEC["height"]
     s.render.resolution_percentage = 100
     s.render.fps = FPS
     s.render.image_settings.file_format = "JPEG"
-    s.render.image_settings.quality = 92
+    s.render.image_settings.quality = 95
     s.render.filepath = OUT
     s.frame_start = SPEC.get("frame_start", 1)
     s.frame_end = min(SPEC.get("frame_end", TOTAL), TOTAL)
@@ -526,10 +533,13 @@ def setup_render():
             break
         except Exception:
             continue
-    try:
-        s.view_settings.look = "AgX - Medium High Contrast"
-    except Exception:
-        s.view_settings.look = "None"
+    for look in ("AgX - Punchy", "AgX - Medium High Contrast", "None"):
+        try:
+            s.view_settings.look = look
+            break
+        except Exception:
+            continue
+    s.view_settings.exposure = SPEC.get("exposure", 0.0)
 
 
 def key(obj, path, idx, value, frame):
@@ -545,168 +555,263 @@ def ease(u):
     return u * u * (3 - 2 * u)
 
 
+# émotions : sourire, moue, hauteur et inclinaison des sourcils (+ = intérieur relevé), paupière haute
+# (plus négatif = plus ouvert), paupière basse (plus petit = regard plissé), inclinaison de tête, bouche ouverte
+EMO = {
+    "neutre":   dict(smile=0.2, frown=0.0, bh=0.0, bt=0.0, up=-0.62, low=1.0, tilt=0.0, gape=0.0),
+    "joie":     dict(smile=1.0, frown=0.0, bh=0.025, bt=0.12, up=-0.55, low=0.55, tilt=0.08, gape=0.15),
+    "rire":     dict(smile=1.0, frown=0.0, bh=0.03, bt=0.2, up=-0.3, low=0.35, tilt=0.12, gape=0.45),
+    "colere":   dict(smile=0.0, frown=0.6, bh=-0.03, bt=-0.45, up=-0.35, low=0.75, tilt=-0.03, gape=0.05),
+    "surprise": dict(smile=0.0, frown=0.0, bh=0.075, bt=0.15, up=-1.05, low=1.15, tilt=0.0, gape=0.55),
+    "triste":   dict(smile=0.0, frown=0.75, bh=0.01, bt=0.45, up=-0.3, low=1.0, tilt=-0.1, gape=0.0),
+    "malice":   dict(smile=0.65, frown=0.0, bh=-0.01, bt=-0.15, up=-0.38, low=0.6, tilt=0.1, gape=0.0),
+    "gene":     dict(smile=0.25, frown=0.25, bh=0.02, bt=0.3, up=-0.45, low=0.85, tilt=-0.08, gape=0.0),
+    "fier":     dict(smile=0.7, frown=0.0, bh=0.02, bt=-0.05, up=-0.45, low=0.7, tilt=-0.1, gape=0.0),
+}
+
+# gestes : rotations (x, y, z) du bras et de l'avant-bras, côté gauche (le côté droit est symétrique)
+# x < 0 = vers l'avant, y < 0 = s'écarte du corps (côté gauche)
+POSES = {
+    "repos":      {"ua": (0.05, -0.12, 0.0), "fa": (-0.25, 0.0, 0.0)},
+    "explique":   {"ua": (-0.45, -0.3, 0.1), "fa": (-1.25, 0.0, 0.25)},
+    "pointe":     {"ua": (-1.45, -0.15, 0.0), "fa": (-0.1, 0.0, 0.0)},
+    "bras_leves": {"ua": (-0.2, -2.55, 0.0), "fa": (0.0, -0.35, 0.0)},
+    "haussement": {"ua": (-0.25, -0.45, 0.0), "fa": (-1.35, -0.6, 0.0)},
+    "facepalm":   {"ua": (-1.25, 0.45, 0.0), "fa": (-2.2, 0.0, 0.0)},
+    "croise":     {"ua": (-0.55, 0.3, 0.0), "fa": (-1.45, 0.0, 1.1)},
+    "poing":      {"ua": (-0.4, -0.5, 0.0), "fa": (-2.0, 0.0, 0.0)},
+}
+ONE_ARM = {"pointe", "facepalm", "poing"}
+
+
+def anim_character(cid, A, actors, frames_info):
+    P = A["parts"]
+    rig, head, mo = P["rig"], P["head"], P["mouth"]
+    x0 = A["x"]
+    kb = mo.data.shape_keys.key_blocks
+    vis = SPEC.get("visemes", {}).get(cid)
+    env = SPEC.get("envelopes", {}).get(cid, [0.0] * TOTAL)
+    speaker_at, emo_at, rea_at, ges_at = frames_info
+    cheer = set(SPEC.get("cheer_frames", []))
+    emph = SPEC.get("emphasis", [])
+    ph = rnd.random() * 6.28
+    side = rnd.choice((1, -1))  # bras qui fait les gestes « à un bras »
+    st = {k: 0.0 for k in ("open", "wide", "round", "smile", "frown", "bh", "bt", "up", "low", "tilt",
+                           "turn", "hturn", "look", "lookz", "lean", "gape")}
+    st["up"], st["low"] = -0.62, 1.0
+    pose = {k: [0.0, 0.0, 0.0] for k in ("uaL", "faL", "uaR", "faR")}
+    next_blink = rnd.randint(int(FPS * 0.8), int(FPS * 2.5))
+    blink_len = max(3, int(FPS * 0.16))
+    f0, f1 = SPEC.get("anim_start", 0), SPEC.get("anim_end", TOTAL)
+    for f in range(f0, f1):
+        fr = f + 1
+        t = f / FPS
+        sp = speaker_at[f] if f < len(speaker_at) else ""
+        talking = sp == cid
+        excited = f in cheer
+        amp = env[f] if f < len(env) else 0.0
+        emo = EMO.get((emo_at[f] if talking else rea_at[f]) or "neutre", EMO["neutre"])
+        if excited:
+            emo = EMO["rire"]
+        # ---- bouche : visème du moment (ou enveloppe si absent) + émotion
+        if talking and vis and f < len(vis):
+            op, wi, ro = BC.VISEMES.get(vis[f], (0, 0, 0))
+        elif talking:
+            op, wi, ro = min(1.0, amp * 1.1), 0.25 * amp, 0.3 * max(0.0, math.sin(t * 9 + ph))
+        else:
+            op, wi, ro = 0.0, 0.0, 0.0
+        if not talking:
+            op = emo["gape"] * 0.6
+        if excited:
+            op = max(op, 0.7)
+        k = 0.6 if talking else 0.25
+        st["open"] = smooth(st["open"], op, k)
+        st["wide"] = smooth(st["wide"], wi, k)
+        st["round"] = smooth(st["round"], ro, k)
+        st["smile"] = smooth(st["smile"], emo["smile"], 0.12)
+        st["frown"] = smooth(st["frown"], emo["frown"], 0.12)
+        for name in BC.MOUTH_KEYS:
+            kb[name].value = max(0.0, min(1.2, st[name]))
+            kb[name].keyframe_insert("value", frame=fr)
+        # ---- sourcils
+        hot = talking and any(0 <= f - e0 < FPS * 1.0 for e0 in emph)
+        bh = emo["bh"] + (0.03 if hot else 0.0) + (0.012 * amp if talking else 0.0)
+        st["bh"] = smooth(st["bh"], bh, 0.25)
+        st["bt"] = smooth(st["bt"], emo["bt"], 0.15)
+        for bp, sx in P["brows"]:
+            key(bp, "delta_location", 2, st["bh"], fr)
+            key(bp, "rotation_euler", 1, sx * st["bt"], fr)
+        # ---- paupières : clignements + émotion
+        st["up"] = smooth(st["up"], emo["up"], 0.2)
+        st["low"] = smooth(st["low"], emo["low"], 0.2)
+        blinking = next_blink <= f < next_blink + blink_len
+        if f >= next_blink + blink_len:
+            next_blink = f + rnd.randint(int(FPS * 2.0), int(FPS * 5.0))
+        if blinking:
+            u = (f - next_blink) / blink_len
+            c = math.sin(u * math.pi)
+            up, low = st["up"] + (1.45 - st["up"]) * c, st["low"] + (0.75 - st["low"]) * c
+        else:
+            up, low = st["up"], st["low"]
+        for lp in P["lids_up"]:
+            key(lp, "rotation_euler", 0, up, fr)
+        for lp in P["lids_low"]:
+            key(lp, "rotation_euler", 0, low, fr)
+        # ---- regard et orientation (celui qui écoute se tourne vers celui qui parle)
+        if talking or sp not in actors:
+            tgt_turn, tgt_look = -x0 * 0.1, 0.0
+        else:
+            dx = actors[sp]["x"] - x0
+            tgt_turn = max(-0.6, min(0.6, 0.34 * dx))
+            tgt_look = max(-0.35, min(0.35, 0.22 * dx))
+        if excited:
+            tgt_turn = -x0 * 0.05
+        st["turn"] = smooth(st["turn"], tgt_turn, 0.08)
+        st["hturn"] = smooth(st["hturn"], tgt_turn * 0.5, 0.15)
+        saccade = 0.05 * math.sin(t * 0.7 + ph) + (0.04 if (int(t * 1.3 + ph) % 3 == 0) else 0.0)
+        st["look"] = smooth(st["look"], tgt_look + (saccade if not talking else saccade * 0.4), 0.5)
+        key(A["root"], "rotation_euler", 2, st["turn"], fr)
+        for e in P["eyes"]:
+            key(e, "rotation_euler", 2, st["look"], fr)
+        # ---- corps : respiration, rebond, saut de joie
+        bounce = (0.12 * abs(math.sin(t * math.pi * 2.2 + ph))) if excited else 0.0
+        key(A["root"], "location", 2, bounce, fr)
+        st["lean"] = smooth(st["lean"], (0.08 + 0.06 * amp) if talking else (-0.02 if emo is EMO["surprise"] else 0.0),
+                            0.1)
+        breath = 0.018 * math.sin(t * 2 * math.pi * 0.25 + ph)
+        BC.set_bone(rig, "spine", BC.rot(x=st["lean"] + breath, z=0.04 * math.sin(t * 0.6 + ph)), fr)
+        BC.set_bone(rig, "hips", BC.rot(z=0.03 * math.sin(t * 0.45 + ph)), fr)
+        # ---- tête : hochements quand il parle, petits acquiescements quand il écoute
+        nod = (0.12 * amp + 0.03 * math.sin(t * 5 + ph)) if talking else 0.05 * max(0.0, math.sin(t * 2.1 + ph)) ** 6
+        st["tilt"] = smooth(st["tilt"], emo["tilt"], 0.1)
+        BC.set_bone(rig, "neck", BC.rot(x=nod - 0.04, y=st["tilt"] + 0.04 * math.sin(t * 0.8 + ph),
+                                        z=st["hturn"] + 0.05 * math.sin(t * 0.55 + ph)), fr)
+        # ---- bras : geste de la scène (orateur), réaction (auditeur), célébration
+        g = "bras_leves" if excited else ((ges_at[f] or "explique") if talking else (
+            {"colere": "croise", "gene": "facepalm", "joie": "repos", "rire": "poing", "triste": "repos"}.get(
+                rea_at[f] or "", "repos")))
+        if g not in POSES:
+            g = "explique" if talking else "repos"
+        for s, sd in ((1, "L"), (-1, "R")):
+            pz = POSES[g] if (g not in ONE_ARM or s == side) else POSES["repos" if not talking else "explique"]
+            if g in ONE_ARM and s != side and not talking:
+                pz = POSES["repos"]
+            wob = (0.18 * math.sin(t * 3.1 + ph + s) * (0.5 + amp)) if (talking and g == "explique") else 0.0
+            if excited:
+                wob = 0.25 * math.sin(t * 8 + ph + s)
+            ua = [pz["ua"][0] + wob * 0.5, pz["ua"][1], pz["ua"][2]]
+            fa = [pz["fa"][0] + wob, pz["fa"][1], pz["fa"][2]]
+            for i in range(3):
+                pose["ua" + sd][i] = smooth(pose["ua" + sd][i], ua[i], 0.14)
+                pose["fa" + sd][i] = smooth(pose["fa" + sd][i], fa[i], 0.16)
+            u, v = pose["ua" + sd], pose["fa" + sd]
+            BC.set_bone(rig, f"upper_arm.{sd}", BC.rot(u[0], s * u[1], s * u[2]), fr)
+            BC.set_bone(rig, f"forearm.{sd}", BC.rot(v[0], s * v[1], s * v[2]), fr)
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     setup_render()
     cast = SPEC["cast"]
     colors = SPEC.get("crowd_colors") or ["#c1272d", "#006233", "#ffffff"]
-    if SETTING == "apartment":
-        build_apartment(colors[0])
-    elif SETTING == "street":
-        build_street()
-    else:
-        build_stadium(colors)
+    holders, (key_col, rim_col) = build_set(colors)
 
     actors = {}
     n = len(cast)
+    gap = 1.55
     for i, c in enumerate(cast):
-        x = (i - (n - 1) / 2) * 1.75
-        y = 0.25 * abs(i - (n - 1) / 2)  # léger arc de cercle
-        root = empty(c["id"], (x, y, 0))
+        x = (i - (n - 1) / 2) * gap
+        y = 0.3 * abs(i - (n - 1) / 2)
+        root = BC.empty(c["id"], (x, y, 0))
         k = c.get("height", 1.0)
         root.scale = (k, k, k)
-        parts = build_character(c, root)
-        head_z = (1.78 if c.get("type") != "lion" else 1.75) * k
-        actors[c["id"]] = {"root": root, "x": x, "y": y, "head_z": head_z, "parts": parts}
+        c["_srgb"] = srgb
+        parts = BC.build_person(c, root)
+        actors[c["id"]] = {"root": root, "x": x, "y": y, "head_z": 1.84 * k, "parts": parts}
+    light_rig(key_col, rim_col, (n - 1) * gap)
 
-    # ---------- animation image par image
-    env = SPEC["envelopes"]          # {id: [amplitude 0..1 par image]}
-    speaker_at = SPEC["speaker_at"]  # [id parlant par image]
-    cheer = set(SPEC.get("cheer_frames", []))
-    emph = SPEC.get("emphasis", [])
+    T = TOTAL
+    info = (SPEC.get("speaker_at", [""] * T), SPEC.get("emotion_at", [""] * T),
+            SPEC.get("reaction_at", [""] * T), SPEC.get("gesture_at", [""] * T))
     for cid, A in actors.items():
-        root, x = A["root"], A["x"]
-        body, torso, head, mouth, eyes, brows, arms = A["parts"]
-        a = env.get(cid, [0.0] * TOTAL)
-        ph = rnd.random() * 6.28
-        next_blink = rnd.randint(20, 60)
-        turn = head_turn = look = 0.0
-        brow = 0.0
-        gesture_until, gesture_side = -1, 1
-        for f in range(TOTAL):
+        anim_character(cid, A, actors, info)
+
+    # la foule saute pendant la célébration et ondule doucement le reste du temps
+    cheer = set(SPEC.get("cheer_frames", []))
+    for gi, h in enumerate(holders):
+        for f in range(SPEC.get("anim_start", 0), SPEC.get("anim_end", T), 2):
             t = f / FPS
-            amp = a[f] if f < len(a) else 0.0
-            sp = speaker_at[f] if f < len(speaker_at) else ""
-            talking = sp == cid
-            excited = f in cheer
-            # --- orientation : celui qui écoute se tourne vers celui qui parle
-            if talking or sp not in actors:
-                tgt_turn, tgt_look = -x * 0.08, 0.0
-            else:
-                dx = actors[sp]["x"] - x
-                tgt_turn = max(-0.55, min(0.55, 0.32 * dx))
-                tgt_look = max(-0.35, min(0.35, 0.2 * dx))
-            turn = smooth(turn, tgt_turn, 0.12)
-            head_turn = smooth(head_turn, tgt_turn * 0.6, 0.2)
-            look = smooth(look, tgt_look + (0.06 * math.sin(t * 0.9 + ph) if not talking else 0.0), 0.35)
-            key(root, "rotation_euler", 2, turn, f + 1)
-            # --- corps : respiration, rebond, saut de joie
-            bounce = 0.02 * math.sin(t * 2 * math.pi * 1.1 + ph) + (0.05 * amp if talking else 0.0)
-            if excited:
-                bounce += 0.22 * abs(math.sin(t * 2 * math.pi * 2.0 + ph))
-            key(body, "location", 2, bounce, f + 1)
-            key(torso, "scale", 2, 1.0 + 0.02 * math.sin(t * 2 * math.pi * 0.28 + ph), f + 1)
-            key(torso, "rotation_euler", 0, (0.06 * amp if talking else 0.0) - (0.05 if excited else 0.0), f + 1)
-            # --- tête : hochements quand il parle, petits acquiescements quand il écoute
-            nod = 0.12 * amp if talking else 0.04 * max(0.0, math.sin(t * 2.4 + ph)) ** 8
-            key(head, "rotation_euler", 0, nod + 0.03 * math.sin(t * 1.3 + ph), f + 1)
-            key(head, "rotation_euler", 1, 0.05 * math.sin(t * 0.8 + ph) * (1.6 if talking else 1.0), f + 1)
-            key(head, "rotation_euler", 2, head_turn + 0.06 * math.sin(t * 0.7 + ph), f + 1)
-            # --- bouche : ouverture sur l'enveloppe, forme variable (voyelles)
-            shape = 0.5 + 0.5 * math.sin(t * 17 + ph)
-            key(mouth, "scale", 2, 0.22 + (1.6 * amp if talking else 0.0), f + 1)
-            key(mouth, "scale", 0, 1.35 - (0.35 * amp * shape if talking else 0.0) + (0.25 if excited else 0), f + 1)
-            # --- yeux : clignements + regard
-            blink = 0.08 if next_blink <= f < next_blink + max(2, FPS // 6) else 1.0
-            if f >= next_blink + max(2, FPS // 6):
-                next_blink = f + rnd.randint(int(FPS * 2), int(FPS * 4.5))
-            for e in eyes:
-                key(e, "scale", 2, blink, f + 1)
-                key(e, "rotation_euler", 2, look, f + 1)
-            # --- sourcils : levés sur les mots forts et les pics de voix, froncés quand il écoute
-            hot = any(0 <= f - e0 < FPS * 1.2 for e0 in emph) and talking
-            tgt_brow = 0.06 if (hot or excited) else (0.03 * amp if talking else -0.01)
-            brow = smooth(brow, tgt_brow, 0.3)
-            for bp, sx in brows:
-                key(bp, "delta_location", 2, brow, f + 1)
-                key(bp, "rotation_euler", 1, sx * (0.25 * brow), f + 1)
-            # --- bras : gestes amples quand il parle (parfois il pointe l'autre), bras levés en célébration
-            if talking and f > gesture_until and amp > 0.7 and rnd.random() < 0.05:
-                gesture_until, gesture_side = f + int(FPS * 1.2), rnd.choice((-1, 1))
-            for sh, sx in arms:
-                fwd = 0.0
-                if excited:
-                    ang = -sx * (2.6 + 0.3 * math.sin(t * 9 + ph))
-                elif talking:
-                    ang = -sx * (0.35 + 0.45 * amp + 0.2 * math.sin(t * 3 + ph + sx))
-                    if f <= gesture_until and sx == gesture_side:
-                        ang, fwd = -sx * 0.5, -1.2  # bras tendu vers l'avant
-                else:
-                    ang = -sx * (0.12 + 0.05 * math.sin(t * 1.4 + ph))
-                key(sh, "rotation_euler", 1, ang, f + 1)
-                key(sh, "rotation_euler", 0, fwd, f + 1)
+            amp = 0.35 if f in cheer else 0.04
+            key(h, "location", 2, amp * abs(math.sin(t * 6.5 + gi * 1.3)), f + 1)
 
     # ---------- caméra plan par plan (mouvements doux, léger effet caméra à l'épaule)
     cam_data = bpy.data.cameras.new("cam")
-    cam_data.lens = 38
+    cam_data.lens = 40
+    cam_data.sensor_width = 36
     cam_data.dof.use_dof = True
-    cam_data.dof.aperture_fstop = 2.4
     cam = bpy.data.objects.new("cam", cam_data)
     bpy.context.collection.objects.link(cam)
     bpy.context.scene.camera = cam
-    target = empty("cam_target")
+    target = BC.empty("cam_target")
     tr = cam.constraints.new("TRACK_TO")
     tr.target, tr.track_axis, tr.up_axis = target, "TRACK_NEGATIVE_Z", "UP_Y"
     cam_data.dof.focus_object = target
-    spread = (n - 1) * 1.75
+    spread = (n - 1) * gap
 
     def pos(cid):
         A = actors.get(cid)
         return (A["x"], A["y"], A["head_z"]) if A else (0.0, 0.0, 1.8)
 
     def framing(shot):
-        """Renvoie ((cible départ, caméra départ), (cible fin, caméra fin))."""
         kind = shot["type"]
         sx, sy, hz = pos(shot["speaker"])
         lx, ly, lz = pos(shot.get("listener", shot["speaker"]))
         side = 1 if lx >= sx else -1
         if kind == "wide_push":
-            return (((0, 0, 1.55), (0, -(6.4 + spread), 1.6)), ((0, 0, 1.5), (0, -(4.9 + spread * 0.8), 1.35)))
+            return (((0, 0, 1.45), (0, -(6.8 + spread), 1.9)), ((0, 0, 1.5), (0, -(4.6 + spread * 0.8), 1.55)))
         if kind == "wide":
-            return (((0, 0, 1.5), (0, -(5.3 + spread * 0.9), 1.5)), ((0, 0, 1.5), (0, -(4.9 + spread * 0.9), 1.55)))
+            return (((0, 0, 1.4), (0, -(5.4 + spread * 0.9), 1.6)), ((0, 0, 1.45), (0, -(5.0 + spread * 0.9), 1.6)))
         if kind == "medium":
-            return (((sx, sy, hz - 0.45), (sx * 0.8, -4.1, hz - 0.1)), ((sx, sy, hz - 0.4), (sx * 0.8, -3.7, hz - 0.1)))
-        if kind == "low":  # contre-plongée « héroïque »
-            return (((sx, sy, hz - 0.1), (sx * 0.9 - side * 0.4, -2.9, 0.75)),
-                    ((sx, sy, hz - 0.05), (sx * 0.9 - side * 0.5, -2.6, 0.8)))
-        if kind == "over":  # trois-quarts, depuis le côté de l'interlocuteur
-            return (((sx, sy, hz - 0.08), (sx + side * 1.7, -2.6, hz + 0.1)),
-                    ((sx, sy, hz - 0.05), (sx + side * 1.5, -2.4, hz + 0.1)))
+            return (((sx, sy, hz - 0.35), (sx * 0.85, -3.6, hz - 0.05)), ((sx, sy, hz - 0.3), (sx * 0.85, -3.2, hz)))
+        if kind == "low":
+            return (((sx, sy, hz - 0.05), (sx * 0.9 - side * 0.4, -2.7, 0.85)),
+                    ((sx, sy, hz), (sx * 0.9 - side * 0.55, -2.45, 0.9)))
+        if kind == "over":
+            return (((sx, sy, hz - 0.1), (sx + side * 1.6, -2.5, hz + 0.1)),
+                    ((sx, sy, hz - 0.08), (sx + side * 1.4, -2.3, hz + 0.08)))
         if kind == "reaction":
-            return (((lx, ly, lz - 0.05), (lx * 0.85, -2.9, lz + 0.05)), ((lx, ly, lz - 0.05), (lx * 0.85, -2.6, lz + 0.05)))
+            return (((lx, ly, lz - 0.08), (lx * 0.85, -2.6, lz)), ((lx, ly, lz - 0.06), (lx * 0.85, -2.3, lz)))
         if kind == "two":
             mx = (sx + lx) / 2
             d = abs(sx - lx)
-            return (((mx, 0, 1.55), (mx, -(3.4 + d * 0.9), 1.85)), ((mx, 0, 1.55), (mx, -(3.2 + d * 0.9), 1.85)))
-        # close (défaut)
-        return (((sx, sy, hz - 0.08), (sx * 0.85, -3.0, hz + 0.08)), ((sx, sy, hz - 0.05), (sx * 0.85, -2.65, hz + 0.08)))
+            return (((mx, 0, 1.6), (mx, -(3.3 + d * 0.9), 1.85)), ((mx, 0, 1.6), (mx, -(3.0 + d * 0.9), 1.82)))
+        return (((sx, sy, hz - 0.08), (sx * 0.85, -2.7, hz + 0.05)), ((sx, sy, hz - 0.06), (sx * 0.85, -2.35, hz + 0.05)))
 
+    a0, a1 = SPEC.get("anim_start", 0), SPEC.get("anim_end", T)
     for shot in SPEC["shots"]:
         s0, s1 = shot["start"], max(shot["end"], shot["start"])
+        if s1 < a0 - 1 or s0 > a1:
+            continue
         (t0, c0), (t1, c1) = framing(shot)
         L = max(1, s1 - s0)
-        cam_data.dof.aperture_fstop = 5.6 if shot["type"] in ("wide", "wide_push", "two") else 3.2
-        for fr in (s0 + 1, s1 + 1):  # valeur constante sur tout le plan
+        cam_data.dof.aperture_fstop = 5.6 if shot["type"] in ("wide", "wide_push", "two") else 2.8
+        for fr in (s0 + 1, s1 + 1):
             cam_data.dof.keyframe_insert("aperture_fstop", frame=fr)
-        for f in range(s0, s1 + 1):
+        for f in range(max(s0, a0 - 1), min(s1, a1) + 1):
             u = ease((f - s0) / L)
             tt = f / FPS
-            shake = (0.012 * math.sin(tt * 1.7) + 0.006 * math.sin(tt * 4.3),
-                     0.008 * math.sin(tt * 1.1 + 1.0),
-                     0.01 * math.sin(tt * 2.3 + 2.0))
+            shake = (0.01 * math.sin(tt * 1.7) + 0.004 * math.sin(tt * 4.3),
+                     0.006 * math.sin(tt * 1.1 + 1.0),
+                     0.008 * math.sin(tt * 2.3 + 2.0))
             for i in range(3):
                 key(target, "location", i, t0[i] + (t1[i] - t0[i]) * u, f + 1)
                 key(cam, "location", i, c0[i] + (c1[i] - c0[i]) * u + shake[i], f + 1)
+    # coupe franche entre les plans : interpolation constante sur la caméra
+    for ob in (cam, target):
+        if ob.animation_data and ob.animation_data.action:
+            for fc in _fcurves(ob.animation_data.action):
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "LINEAR"
 
     if SPEC.get("save_blend"):
         bpy.ops.wm.save_as_mainfile(filepath=SPEC["save_blend"])
@@ -717,6 +822,21 @@ def main():
             bpy.ops.render.render(write_still=True)
     else:
         bpy.ops.render.render(animation=True)
+
+
+def _fcurves(action):
+    """Courbes d'animation d'une action (Blender 4.x : action.fcurves ; 5.x : calques/canaux)."""
+    if hasattr(action, "fcurves") and action.fcurves is not None:
+        try:
+            return list(action.fcurves)
+        except Exception:
+            pass
+    out = []
+    for layer in getattr(action, "layers", []):
+        for strip in layer.strips:
+            for bag in getattr(strip, "channelbags", []):
+                out.extend(bag.fcurves)
+    return out
 
 
 main()

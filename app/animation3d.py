@@ -2,6 +2,7 @@
 l'enveloppe de chaque voix pour la synchro labiale, les plans de caméra, lance Blender,
 puis assemble les images en vidéo et crée l'ambiance sonore (foule, sifflet, clameur)."""
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -91,29 +92,34 @@ def envelope(audio: str, frames: int, fps: int) -> list[float]:
 
 
 def build_spec(script: dict, scenes: list[dict], cast: list[dict], fps: int, w: int, h: int) -> dict:
+    from . import lipsync
     total = int(round(sum(s["duration"] for s in scenes) * fps))
     env = {c["id"]: [0.0] * total for c in cast}
-    speaker_at = [""] * total
+    vis = {c["id"]: ["X"] * total for c in cast}
+    speaker_at, emo_at, rea_at, ges_at = [""] * total, [""] * total, [""] * total, [""] * total
     shots, start = [], 0
     prev = scenes[0]["speaker"]
     for i, sc in enumerate(scenes):
         n = int(round(sc["duration"] * fps))
         n = min(n, total - start)
-        e = envelope(sc["audio"], n, fps)
-        env[sc["speaker"]][start:start + n] = e
-        speaker_at[start:start + n] = [sc["speaker"]] * n
         sp = sc["speaker"]
+        env[sp][start:start + n] = envelope(sc["audio"], n, fps)
+        vis[sp][start:start + n] = list(lipsync.visemes(sc["audio"], n, fps, sc.get("narration", "")))
+        speaker_at[start:start + n] = [sp] * n
+        emo_at[start:start + n] = [sc.get("emotion", "neutre")] * n
+        rea_at[start:start + n] = [sc.get("reaction", "neutre")] * n
+        ges_at[start:start + n] = [sc.get("gesture", "explique")] * n
         if i == 0:
-            kinds = ["wide_push"]
+            kinds = ["close"] if n < 3.5 * fps else ["close", "wide_push"]   # accroche : gros plan direct
         elif i == len(scenes) - 1:
             kinds = ["close", "wide"]
         else:
             kinds = [["close", "medium", "low", "over"][i % 4]]
-            if n > 5.5 * fps:  # longue réplique : plan de réaction ou plan à deux au milieu
+            if n > 5.0 * fps:  # longue réplique : plan de réaction ou plan à deux au milieu
                 kinds += [["reaction", "two", "close"][i % 3]]
         cut = start
         for k, kind in enumerate(kinds):
-            end = start + n - 1 if k == len(kinds) - 1 else start + int(n * (0.62 if len(kinds) == 2 else 1))
+            end = start + n - 1 if k == len(kinds) - 1 else start + int(n * (0.55 if len(kinds) == 2 else 1))
             listener = prev if prev != sp else next((c["id"] for c in cast if c["id"] != sp), sp)
             shots.append({"start": cut, "end": max(cut, end), "speaker": sp, "listener": listener, "type": kind})
             cut = end + 1
@@ -126,17 +132,21 @@ def build_spec(script: dict, scenes: list[dict], cast: list[dict], fps: int, w: 
     return {"fps": fps, "width": w, "height": h, "total_frames": total, "cast": cast,
             "setting": script.get("setting") or {"series": "apartment", "trend": "street"}.get(
                 script.get("mode"), "stadium"), "emphasis": emph,
-            "envelopes": env, "speaker_at": speaker_at, "shots": shots, "cheer_frames": cheer,
-            "crowd_colors": crowd + ["#ffffff"], "samples": int(os.getenv("RENDER_SAMPLES", "8")),
-            "seed": abs(hash(script.get("title", ""))) % 1000}
+            "envelopes": env, "visemes": {k: "".join(v) for k, v in vis.items()},
+            "speaker_at": speaker_at, "emotion_at": emo_at, "reaction_at": rea_at, "gesture_at": ges_at,
+            "shots": shots, "cheer_frames": cheer, "crowd_colors": crowd + ["#ffffff"],
+            "samples": int(os.getenv("RENDER_SAMPLES", "16")), "seed": abs(hash(script.get("title", ""))) % 1000}
 
 
-# Paliers de qualité, du plus beau au plus rapide : (images/s, largeur, hauteur, échantillons)
-QUALITY_LADDER = [(15, 576, 1024, 8), (12, 480, 854, 6), (10, 432, 768, 4), (8, 360, 640, 3)]
+# Qualité visée : vraie HD verticale, 25 images/s réellement rendues (aucun agrandissement)
+FPS3D = int(os.getenv("RENDER_FPS", "25"))
+SAMPLES_MAX, SAMPLES_MIN = 24, 8
+MAX_JOBS = int(os.getenv("RENDER_JOBS_MAX", "20"))        # machines GitHub en parallèle (gratuit, dépôt public)
+JOB_MINUTES = float(os.getenv("RENDER_JOB_MINUTES", "150"))  # durée visée par machine
 
 
-def _run_blender(spec: dict, workdir: Path, frames: Path, timeout_s: int):
-    spec_path = workdir / "spec.json"
+def _run_blender(spec: dict, workdir: Path, frames: Path, timeout_s: int, name: str = "spec.json"):
+    spec_path = workdir / name
     spec_path.write_text(json.dumps(spec), encoding="utf-8")
     frames.mkdir(parents=True, exist_ok=True)
     try:
@@ -145,57 +155,80 @@ def _run_blender(spec: dict, workdir: Path, frames: Path, timeout_s: int):
     except subprocess.TimeoutExpired:
         raise RuntimeError(f"Rendu 3D arrêté : plus de {timeout_s // 60} min")
     if r.returncode != 0 or not any(frames.glob("f_*.jpg")):
-        raise RuntimeError("Rendu Blender échoué :\n" + (r.stdout[-2000:] + r.stderr[-2000:]))
+        raise RuntimeError("Rendu Blender échoué :\n" + (r.stdout[-2500:] + r.stderr[-2500:]))
+    return r
+
+
+def plan(script: dict, scenes: list[dict], cast: list[dict], workdir: Path, jobs_max: int = MAX_JOBS) -> dict:
+    """Prépare le rendu : spec complète + test de vitesse en vraie HD, puis choix du nombre de machines et
+    du nombre d'échantillons pour tenir dans le temps imparti. Écrit workdir/render_plan.json."""
+    import time
+    W, H = int(os.getenv("RENDER_WIDTH", config.WIDTH)), int(os.getenv("RENDER_HEIGHT", config.HEIGHT))
+    spec = build_spec(script, scenes, cast, FPS3D, W, H)
+    total = spec["total_frames"]
+    test = dict(spec, samples=SAMPLES_MAX, preview_frames=[total // 3, total // 3 + 1, total // 3 + 2])
+    frames = workdir / "speedtest"
+    t0 = time.time()
+    _run_blender(test, workdir, frames, timeout_s=1800, name="spec_test.json")
+    elapsed = time.time() - t0
+    stamps = sorted(f.stat().st_mtime for f in frames.glob("f_*.jpg"))
+    per = (stamps[-1] - stamps[0]) / max(1, len(stamps) - 1) if len(stamps) >= 2 else elapsed / 3
+    per *= 1.15  # marge
+    setup = max(60.0, elapsed - per * len(stamps))
+    shutil.rmtree(frames, ignore_errors=True)
+    budget = JOB_MINUTES * 60 - setup - 300
+    samples = SAMPLES_MAX
+    jobs = min(jobs_max, max(1, math.ceil(per * total / budget)))
+    while per * samples / SAMPLES_MAX * total / jobs > budget and samples > SAMPLES_MIN:
+        samples -= 2
+    est = per * samples / SAMPLES_MAX * total / jobs + setup
+    spec["samples"] = samples
+    (workdir / "spec.json").write_text(json.dumps(spec), encoding="utf-8")
+    p = {"jobs": jobs, "samples": samples, "fps": FPS3D, "frames": total, "sec_per_frame": round(per, 1),
+         "minutes_per_job": round(est / 60), "width": W, "height": H}
+    (workdir / "render_plan.json").write_text(json.dumps(p), encoding="utf-8")
+    print(f"   Test de vitesse HD : {per:.0f} s par image à {SAMPLES_MAX} échantillons (+{setup:.0f} s de préparation)")
+    print(f"   Plan : {total} images {W}x{H} à {FPS3D} i/s, {samples} échantillons, "
+          f"{jobs} machine(s) en parallèle, environ {est / 60:.0f} min chacune")
+    return p
+
+
+def render_chunk(workdir: Path, index: int, jobs: int) -> Path:
+    """Rend la tranche n° index (0..jobs-1) et l'encode en petite vidéo sans perte visible."""
+    spec = json.loads((workdir / "spec.json").read_text(encoding="utf-8"))
+    total = spec["total_frames"]
+    size = math.ceil(total / jobs)
+    a, b = index * size + 1, min(total, (index + 1) * size)
+    frames = workdir / f"frames_{index:02d}"
+    shutil.rmtree(frames, ignore_errors=True)
+    spec.update(frame_start=a, frame_end=b)
+    _run_blender(spec, workdir, frames, timeout_s=int(JOB_MINUTES * 60 * 1.6), name=f"spec_{index:02d}.json")
+    out = workdir / f"chunk_{index:02d}.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(spec["fps"]), "-start_number", str(a),
+                    "-i", str(frames / "f_%04d.jpg"), "-c:v", "libx264", "-preset", "slow", "-crf", "14",
+                    "-pix_fmt", "yuv420p", "-r", str(spec["fps"]), str(out)], check=True)
+    shutil.rmtree(frames, ignore_errors=True)
+    print(f"   Tranche {index + 1}/{jobs} : images {a} à {b}")
+    return out
+
+
+def assemble(workdir: Path, chunks: list[Path]) -> Path:
+    """Recolle les tranches dans l'ordre et applique l'étalonnage final (contraste, vignettage léger)."""
+    lst = workdir / "chunks.txt"
+    lst.write_text("".join(f"file '{c}'\n" for c in sorted(chunks)), encoding="utf-8")
+    out = workdir / "video_noaudio.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
+                    "-vf", "eq=saturation=1.12:contrast=1.04,vignette=angle=0.35",
+                    "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-pix_fmt", "yuv420p", str(out)], check=True)
+    return out
 
 
 def render(script: dict, scenes: list[dict], cast: list[dict], workdir: Path) -> Path:
-    """Lance Blender et renvoie une vidéo muette 1080x1920, en restant dans le budget de temps."""
-    import time
+    """Rendu complet sur une seule machine (tests locaux) : plan + toutes les tranches + assemblage."""
     if not blender_bin():
         raise RuntimeError("Blender introuvable (variable BLENDER_BIN)")
-    budget = float(os.getenv("RENDER_BUDGET_MIN", "100")) * 60
-    frames = workdir / "frames"
-    # --- test de vitesse : 6 images au palier le plus beau ; on mesure l'écart entre la 1re et la
-    # dernière image écrites (la construction de la scène n'est pas comptée)
-    fps, rw, rh, spp = QUALITY_LADDER[0]
-    spec = build_spec(script, scenes, cast, fps, rw, rh)
-    spec.update(samples=spp, frame_start=1, frame_end=6)
-    t0 = time.time()
-    _run_blender(spec, workdir, frames, timeout_s=900)
-    elapsed = time.time() - t0
-    stamps = sorted(f.stat().st_mtime for f in frames.glob("f_*.jpg"))
-    if len(stamps) >= 3:
-        per_frame = (stamps[-1] - stamps[0]) / (len(stamps) - 1) * 1.1  # marge de 10 %
-        setup = max(0.0, elapsed - per_frame * len(stamps))
-    else:
-        per_frame, setup = elapsed / 6, 0.0
-    shutil.rmtree(frames, ignore_errors=True)
-    print(f"   Test de vitesse : {per_frame:.1f} s par image (+ {setup:.0f} s de préparation)")
-    # --- choix du palier qui tient dans le budget
-    base_cost = rw * rh * spp
-    choice = None
-    for f, w, h, n in QUALITY_LADDER:
-        total = int(round(sum(s["duration"] for s in scenes) * f))
-        est = per_frame * (w * h * n) / base_cost * total + setup
-        print(f"   Palier {f} i/s {w}x{h} {n} éch. : environ {est / 60:.0f} min")
-        if est <= budget:
-            choice = (f, w, h, n)
-            break
-    if choice is None:
-        raise RuntimeError("Machine trop lente pour la 3D aujourd'hui : passage au mode secours")
-    fps, rw, rh, spp = choice
-    spec = build_spec(script, scenes, cast, fps, rw, rh)
-    spec["samples"] = spp
-    print(f"   Rendu 3D : {spec['total_frames']} images {rw}x{rh} à {fps} i/s, {spp} échantillons")
-    _run_blender(spec, workdir, frames, timeout_s=int(budget * 1.4))
-    out = workdir / "video_noaudio.mp4"
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(fps), "-i", str(frames / "f_%04d.jpg"),
-                    "-vf", f"scale={config.WIDTH}:{config.HEIGHT}:flags=lanczos,fps={config.FPS},"
-                           "eq=saturation=1.08:contrast=1.03",
-                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", str(out)],
-                   check=True)
-    shutil.rmtree(frames, ignore_errors=True)
-    return out
+    p = plan(script, scenes, cast, workdir, jobs_max=1)
+    return assemble(workdir, [render_chunk(workdir, 0, 1)])
 
 
 # ---------------------------------------------------------------- effets sonores (générés, libres de droits)

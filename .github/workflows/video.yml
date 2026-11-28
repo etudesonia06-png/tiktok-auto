@@ -11,10 +11,13 @@ on:
         description: "football, series, trend ou vide (planning du jour)"
         default: ""
       engine:
-        description: "blender ou images"
-        default: "blender"
+        description: "ia (personnages-fruits IA animes), blender (3D) ou images"
+        default: "ia"
       script:
         description: "script JSON du depot a utiliser (ex : scripts/test_panenka.json), vide = script du jour"
+        default: ""
+      apercu:
+        description: "cle publique (base64) pour un apercu chiffre dans le journal (developpement)"
         default: ""
       check_only:
         description: "oui = seulement verifier ; telegram = renvoyer la derniere video sur Telegram sans rendu"
@@ -80,15 +83,29 @@ jobs:
           key: tiktok-state-${{ github.run_id }}
           restore-keys: tiktok-state-
 
+      - name: Outils IA (synchro labiale Rhubarb, reperes du visage)
+        run: |
+          mkdir -p $HOME/.cache/ai
+          F=$HOME/.cache/face_landmarker.task
+          [ -s "$F" ] || curl -fsSL -o "$F" "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+          if [ ! -x /opt/rhubarb/rhubarb ]; then
+            curl -fsSL -o /tmp/rh.zip "https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Linux.zip"
+            sudo mkdir -p /opt/rhubarb && sudo unzip -qo /tmp/rh.zip -d /tmp/rh && sudo cp -r /tmp/rh/*/. /opt/rhubarb/
+          fi
+          /opt/rhubarb/rhubarb --version || echo "Rhubarb indisponible (analyse audio de secours)"
+          echo "RHUBARB_BIN=/opt/rhubarb/rhubarb" >> "$GITHUB_ENV"
+          echo "FACE_MODEL=$F" >> "$GITHUB_ENV"
+
       - name: Blender (cache)
         id: cb
+        if: github.event.inputs.engine == 'blender'
         uses: actions/cache@v4
         with:
           path: /opt/blender
           key: blender-4.2.3
 
       - name: Installer Blender
-        if: steps.cb.outputs.cache-hit != 'true'
+        if: github.event.inputs.engine == 'blender' && steps.cb.outputs.cache-hit != 'true'
         run: |
           curl -fsSL -o /tmp/b.tar.xz "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
           sudo mkdir -p $BLENDER_DIR && sudo tar -xJf /tmp/b.tar.xz -C $BLENDER_DIR --strip-components=1
@@ -156,7 +173,7 @@ jobs:
           TIKTOK_TOKEN_OUT: ${{ runner.temp }}/tiktok_rt
           # depot TikTok en prive desactive : rien ne part sur TikTok sans validation manuelle
           TIKTOK_PRIVATE_UPLOAD: "0"
-          ENGINE: ${{ github.event.inputs.engine || 'blender' }}
+          ENGINE: ${{ github.event.inputs.engine || 'ia' }}
           MODE_IN: ${{ github.event.inputs.mode }}
           SCRIPT_IN: ${{ github.event.inputs.script }}
           TZ: Europe/Paris
@@ -203,6 +220,33 @@ jobs:
           while read -r t c; do
             [ "$(date -d "$c" +%s)" -lt "$limit" ] && gh release delete "$t" --yes --cleanup-tag || true
           done
+
+      - name: Apercu chiffre (developpement, illisible sans la cle privee)
+        if: always() && steps.video.outputs.video != '' && github.event.inputs.apercu != ''
+        env:
+          V: ${{ steps.video.outputs.video }}
+          K: ${{ github.event.inputs.apercu }}
+        run: |
+          [ -f "$V" ] || exit 0
+          mkdir -p /tmp/ap && D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$V")
+          for i in 0 1 2 3 4 5 6; do
+            ffmpeg -v error -y -ss $(python3 -c "print($D*($i+0.5)/7)") -i "$V" -frames:v 1 /tmp/ap/f$i.png
+          done
+          python3 - <<'PY'
+          from PIL import Image
+          ims = [Image.open(f"/tmp/ap/f{i}.png").convert("RGB") for i in range(7)]
+          sheet = Image.new("RGB", (7 * 160, 284 + 200))
+          for i, im in enumerate(ims):
+              sheet.paste(im.resize((160, 284)), (i * 160, 0))
+              w, h = im.size
+              sheet.paste(im.crop((int(w * .2), int(h * .12), int(w * .8), int(h * .12 + w * .6))).resize((160, 200)), (i * 160, 284))
+          sheet.save("/tmp/ap/s.jpg", quality=55)
+          PY
+          echo "$K" | base64 -d > /tmp/ap/pub.pem
+          openssl rand -out /tmp/ap/k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:/tmp/ap/k.bin -in /tmp/ap/s.jpg -out /tmp/ap/s.enc
+          echo "APERCU_CLE:$(openssl pkeyutl -encrypt -pubin -inkey /tmp/ap/pub.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/ap/k.bin | base64 -w0)"
+          echo "APERCU:$(base64 -w0 /tmp/ap/s.enc)"
 
       - name: Ranger le nouveau jeton TikTok dans les secrets chiffres
         if: always()
