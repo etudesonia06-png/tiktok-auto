@@ -344,9 +344,16 @@ def render(script: dict, scenes: list[dict], cast: list[dict], work: Path, image
                 if len(rig) > 1:
                     rig[1].apply(frame, src, {"blink": _blink(f, lis_blinks), "tilt": 1.2 * math.sin(t * 0.7 + 2),
                                               "nod": 0.6 * math.sin(t * 1.3), "smile": 0.0})
-            u = f / max(1, n - 1)
+            # longue réplique : coupe vers un plan plus serré sur le visage à mi-parcours
+            if n > 5 * FPS and f >= n // 2 and rig:
+                u = (f - n // 2) / max(1, n - n // 2 - 1)
+                za, zb = 1.24, 1.3
+            else:
+                u = f / max(1, (n // 2 if (n > 5 * FPS and rig) else n) - 1)
+                za, zb = z0, z1
+            u = min(1.0, u)
             u = u * u * (3 - 2 * u)
-            z = z0 + (z1 - z0) * u
+            z = za + (zb - za) * u
             if punch and f < punch:
                 z *= 1.0 + 0.05 * (1 - f / punch)
             frame = _camera(frame, z, fc, t)
