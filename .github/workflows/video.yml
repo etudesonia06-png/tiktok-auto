@@ -128,6 +128,20 @@ jobs:
           BLENDER_BIN: /opt/blender/blender
         run: python main.py --check
 
+      - name: Essai rapide des images IA (developpement)
+        if: github.event.inputs.check_only == 'images' && github.event.inputs.apercu != ''
+        env:
+          K: ${{ github.event.inputs.apercu }}
+          POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python scripts/test_images.py /tmp/ap
+          echo "$K" | base64 -d > /tmp/ap/pub.pem
+          openssl rand -out /tmp/ap/k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:/tmp/ap/k.bin -in /tmp/ap/s.jpg -out /tmp/ap/s.enc
+          echo "APERCU_CLE:$(openssl pkeyutl -encrypt -pubin -inkey /tmp/ap/pub.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/ap/k.bin | base64 -w0)"
+          echo "APERCU:$(base64 -w0 /tmp/ap/s.enc)"
+
       - name: Tester la copie privee (mode verification)
         if: github.event.inputs.check_only == 'oui'
         env:
@@ -158,7 +172,7 @@ jobs:
 
       - name: Creer la video
         id: video
-        if: github.event.inputs.check_only != 'oui' && github.event.inputs.check_only != 'telegram'
+        if: github.event.inputs.check_only != 'oui' && github.event.inputs.check_only != 'telegram' && github.event.inputs.check_only != 'images'
         env:
           GITHUB_MODELS_TOKEN: ${{ github.token }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_AI_API_KEY }}
