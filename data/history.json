@@ -69,5 +69,20 @@
     "telegram": true,
     "text_source": "secours",
     "tiktok": "désactivé (publication manuelle après validation)"
+  },
+  {
+    "date": "2026-11-28",
+    "title": "Le canapé hors-jeu",
+    "topic": "Le Real stoppé net : un match imaginaire qui déclenche une dispute familiale autour de la télécommande",
+    "mode": "series",
+    "engine": "images",
+    "duration": 86.3,
+    "video": "output/2026-11-28/tiktok_2026-11-28.mp4",
+    "caption": "Le canapé est-il vraiment coupable, ou Pommeau cache-t-il autre chose ? Donne ta théorie avant l’ouverture de l’enveloppe !\n\n#humour #fruits #famille #pourtoi",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false,
+    "text_source": "Pollinations",
+    "tiktok": "désactivé (publication manuelle après validation)"
   }
 ]
