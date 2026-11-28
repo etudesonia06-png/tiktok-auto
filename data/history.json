@@ -99,5 +99,20 @@
     "telegram": false,
     "text_source": "Pollinations",
     "tiktok": "désactivé (publication manuelle après validation)"
+  },
+  {
+    "date": "2026-11-29",
+    "title": "Le penalty du salon",
+    "topic": "L’exploit des Voltigeurs de Châteaubriant face au Vendée FC La Roche, décidé aux tirs au but",
+    "mode": "series",
+    "engine": "ia",
+    "duration": 87.2,
+    "video": "output/2026-11-29/tiktok_2026-11-29.mp4",
+    "caption": "Un exploit aux tirs au but inspire un derby… dans la cuisine. Qui mérite de tirer le prochain penalty ?\n\n#pourtoi #humourfrancais #football #famille",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false,
+    "text_source": "Pollinations",
+    "tiktok": "désactivé (publication manuelle après validation)"
   }
 ]
