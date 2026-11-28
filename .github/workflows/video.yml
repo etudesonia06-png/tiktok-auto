@@ -176,6 +176,7 @@ jobs:
           ENGINE: ${{ github.event.inputs.engine || 'ia' }}
           POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          SKIP_TELEGRAM: ${{ github.event.inputs.apercu != '' && '1' || '0' }}
           MODE_IN: ${{ github.event.inputs.mode }}
           SCRIPT_IN: ${{ github.event.inputs.script }}
           TZ: Europe/Paris

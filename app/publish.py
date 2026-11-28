@@ -125,6 +125,10 @@ def send_text(text: str) -> bool:
 
 
 def send_telegram(video: Path, post: dict, extra: str = "") -> bool:
+    import os
+    if os.getenv("SKIP_TELEGRAM") == "1":
+        print("[telegram] essai de développement : envoi différé (vidéo gardée en copie privée)")
+        return False
     if not config.TELEGRAM_BOT_TOKEN:
         print("[telegram] non configuré (secret TELEGRAM_BOT_TOKEN absent), envoi ignoré")
         return False
