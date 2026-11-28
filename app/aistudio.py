@@ -28,52 +28,49 @@ STYLE_END = (" Highly detailed realistic textures, subsurface skin, soft warm ci
 
 # personnages récurrents : apparence (anglais, pour l'IA d'image) + voix Edge (voix, débit, hauteur)
 FRUITS = {
-    "fraise": {"name": "Fraisette", "gender": "f",
-               "look": "an elegant woman in her thirties whose head is a big glossy ripe strawberry with tiny golden "
-                       "seeds and a crown of fresh green leaves on top, big expressive brown eyes with long eyelashes, "
-                       "human nose and full lips, wearing a brown knitted cardigan over a cream floral dress",
-               "short": "a strawberry-headed woman in a brown cardigan",
+    "fraise": {"name": "Fraisette", "gender": "woman",
+               "head": "a giant glossy red strawberry covered with tiny golden seeds, a crown of green strawberry leaves on top",
+               "face": "big brown eyes with long eyelashes, small nose, full lips",
+               "body": "slim woman's body wearing a brown knitted cardigan over a cream floral dress",
                "voice": "fr-FR-VivienneMultilingualNeural", "rate": "+4%", "pitch": "+0Hz"},
-    "pomme": {"name": "Pommeau", "gender": "m",
-              "look": "a man in his forties whose head is a big shiny red apple with a short stem and one green leaf "
-                      "on top, warm dark eyes, thick eyebrows, a neat short black beard, wearing a navy blue shirt "
-                      "with rolled sleeves and beige chino trousers",
-              "short": "an apple-headed bearded man in a navy shirt",
+    "pomme": {"name": "Pommeau", "gender": "man",
+              "head": "a giant shiny red apple with a short brown stem and one green leaf on top",
+              "face": "warm dark eyes, thick eyebrows, a neat short black beard on the apple",
+              "body": "man's body wearing a navy blue shirt with rolled sleeves and beige chinos",
               "voice": "fr-FR-HenriNeural", "rate": "+2%", "pitch": "-4Hz"},
-    "citron": {"name": "Citronnelle", "gender": "f",
-               "look": "a young woman in her twenties whose head is a bright yellow lemon with a small green leaf on "
-                       "top, big green eyes with eyelashes, confident sassy smile, wearing a pink short-sleeved dress "
-                       "and small gold earrings",
-               "short": "a lemon-headed young woman in a pink dress",
+    "citron": {"name": "Citronnelle", "gender": "young woman",
+               "head": "a giant bright yellow lemon with a small green leaf on top",
+               "face": "big green eyes with eyelashes, sassy smile",
+               "body": "young woman's body wearing a pink short-sleeved dress and gold earrings",
                "voice": "fr-FR-DeniseNeural", "rate": "+10%", "pitch": "+4Hz"},
-    "banane": {"name": "Bananou", "gender": "m",
-               "look": "a goofy young man in his twenties whose head is a ripe yellow banana with a brown tip, big "
-                       "cheerful eyes, wide grin, wearing a backwards red cap and a red and white football jersey",
-               "short": "a banana-headed young man in a red football jersey",
+    "banane": {"name": "Bananou", "gender": "young man",
+               "head": "a giant ripe yellow banana standing upright with a brown tip",
+               "face": "big cheerful eyes, wide goofy grin",
+               "body": "young man's body wearing a backwards red cap and a red and white football jersey",
                "voice": "fr-FR-RemyMultilingualNeural", "rate": "+10%", "pitch": "+3Hz"},
-    "orange": {"name": "Mamie Orange", "gender": "f",
-               "look": "a sweet grandmother whose head is a round orange with dimpled peel texture and a little leaf "
-                       "on top, kind eyes behind round golden glasses, wearing a lavender knitted shawl and a pearl "
-                       "necklace",
-               "short": "an orange-headed grandmother with glasses",
+    "orange": {"name": "Mamie Orange", "gender": "grandmother",
+               "head": "a giant round orange with dimpled peel and a little green leaf on top",
+               "face": "kind eyes behind round golden glasses, gentle smile",
+               "body": "grandmother's body wearing a lavender knitted shawl and a pearl necklace",
                "voice": "fr-FR-DeniseNeural", "rate": "-8%", "pitch": "-7Hz"},
-    "avocat": {"name": "Avocado", "gender": "m",
-               "look": "a laid-back young man whose head is a green avocado with a dark bumpy skin, calm hazel eyes, "
-                       "small smirk, wearing a grey hoodie and white earphones around his neck",
-               "short": "an avocado-headed young man in a grey hoodie",
+    "avocat": {"name": "Avocado", "gender": "young man",
+               "head": "a giant green avocado with dark bumpy skin",
+               "face": "calm hazel eyes, small smirk",
+               "body": "young man's body wearing a grey hoodie with white earphones around the neck",
                "voice": "fr-FR-RemyMultilingualNeural", "rate": "-2%", "pitch": "-5Hz"},
-    "ananas": {"name": "Ananas", "gender": "m",
-               "look": "a loud funny man whose head is a golden pineapple with a tall spiky green crown, big eyes, huge "
-                       "smile, wearing sunglasses pushed up on his head and a green and white football supporter "
-                       "scarf over a white t-shirt",
-               "short": "a pineapple-headed man with a football scarf",
+    "ananas": {"name": "Ananas", "gender": "man",
+               "head": "a giant golden pineapple with a tall spiky green crown",
+               "face": "big eyes, huge smile, sunglasses pushed up on the crown",
+               "body": "man's body wearing a white t-shirt and a green and white football scarf",
                "voice": "fr-FR-HenriNeural", "rate": "+8%", "pitch": "-9Hz"},
-    "cerise": {"name": "Cerisette", "gender": "f",
-               "look": "a mischievous little girl about eight years old whose head is a shiny dark red cherry with a "
-                       "green stem and leaf, huge curious eyes, freckles, wearing yellow overalls",
-               "short": "a cherry-headed little girl in yellow overalls",
+    "cerise": {"name": "Cerisette", "gender": "little girl",
+               "head": "a giant shiny dark red cherry with a green stem and leaf",
+               "face": "huge curious eyes, freckles, mischievous smile",
+               "body": "eight-year-old girl's body wearing yellow overalls",
                "voice": "fr-FR-EloiseNeural", "rate": "+6%", "pitch": "+2Hz"},
 }
+for _f in FRUITS.values():
+    _f["short"] = f"a {_f['gender']} whose head is {_f['head'].split(',')[0]}"
 DEFAULT = {"football": ["ananas", "banane", "citron"], "series": ["fraise", "pomme", "citron"],
            "trend": ["fraise", "pomme", "citron"]}
 SETTINGS = {
@@ -138,17 +135,19 @@ def setting_prompt(script: dict) -> str:
 
 
 def scene_prompt(script: dict, sc: dict, i: int, n: int) -> str:
+    """Description courte, la tête-fruit en premier (sinon l'IA dessine des humains ordinaires)."""
     sp = FRUITS[sc["speaker"]]
-    others = [c for c in script.get("_cast_ids", []) if c != sc["speaker"]]
-    lis = FRUITS[sc.get("listener") or (others[0] if others else sc["speaker"])]
-    shot = "close-up portrait from the chest up" if (i == 0 or i % 3 == 1) else "medium shot from the waist up"
-    p = (STYLE + f"In the foreground, {sp['look']}, {EMO_DESC.get(sc.get('emotion'), '')}, "
-         f"{GEST_DESC.get(sc.get('gesture'), '')}, facing the camera with mouth closed, {shot}, "
-         "the face large and sharp in the upper middle of the frame. ")
-    if lis is not sp:
-        p += f"Behind, slightly out of focus: {lis['short']}, {EMO_DESC.get(sc.get('reaction'), '')}. "
-    p += f"Setting: {setting_prompt(script)}." + STYLE_END
-    return p
+    shot = "close-up from the chest up" if (i == 0 or i % 3 == 1) else "medium shot from the waist up"
+    return (f"Pixar style 3D animated movie still. A {sp['gender']} whose entire head is {sp['head']}, "
+            f"with a cute expressive cartoon face on the fruit: {sp['face']}. {sp['body']}. "
+            f"{EMO_DESC.get(sc.get('emotion'), '')}, facing the camera, mouth closed, {shot}. "
+            f"Background: {setting_prompt(script)}, softly blurred. Warm cinematic lighting, highly detailed "
+            f"textures, vibrant colors, 8k, no text.")
+
+
+def char_seed(cid: str, k: int = 0) -> int:
+    """Graine fixe par personnage : il garde le même visage d'une scène à l'autre."""
+    return sum(ord(c) * (i + 1) for i, c in enumerate(cid)) * 97 + k * 1009
 
 
 # ---------------------------------------------------------------- génération d'images (gratuite)
@@ -250,7 +249,7 @@ def generate_images(script: dict, scenes: list[dict], work: Path) -> list[Path |
         ok, faces, src_name = False, 0, ""
         for k in range(3):
             prompt = scene_prompt(script, sc, i, len(scenes))
-            src_name = fetch_image(prompt, base + i * 7 + k * 1000, dest)
+            src_name = fetch_image(prompt, char_seed(sc["speaker"], k), dest)
             if not src_name:
                 break
             img = cv2.imread(str(dest))
