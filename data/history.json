@@ -81,7 +81,7 @@
     "caption": "Le canapé est-il vraiment coupable, ou Pommeau cache-t-il autre chose ? Donne ta théorie avant l’ouverture de l’enveloppe !\n\n#humour #fruits #famille #pourtoi",
     "best_time": "19:30",
     "status": "en attente de validation",
-    "telegram": false,
+    "telegram": true,
     "text_source": "Pollinations",
     "tiktok": "désactivé (publication manuelle après validation)"
   },
@@ -96,7 +96,7 @@
     "caption": "Une histoire de conversion, de courrier inquiétant et de tartines suspectes dans la cuisine familiale. Tu ouvrirais le recommandé ou tu le cacherais à Pommeau ?\n\n#humourfrancais #famille #taxefonciere #pourtoi",
     "best_time": "19:30",
     "status": "en attente de validation",
-    "telegram": false,
+    "telegram": true,
     "text_source": "Pollinations",
     "tiktok": "désactivé (publication manuelle après validation)"
   },
@@ -111,7 +111,7 @@
     "caption": "Un exploit aux tirs au but inspire un derby… dans la cuisine. Qui mérite de tirer le prochain penalty ?\n\n#pourtoi #humourfrancais #football #famille",
     "best_time": "19:30",
     "status": "en attente de validation",
-    "telegram": false,
+    "telegram": true,
     "text_source": "Pollinations",
     "tiktok": "désactivé (publication manuelle après validation)"
   }
