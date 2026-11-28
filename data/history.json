@@ -39,5 +39,20 @@
     "telegram": false,
     "text_source": "Pollinations",
     "tiktok": "désactivé (publication manuelle après validation)"
+  },
+  {
+    "date": "2026-11-28",
+    "title": "Le ballon invisible",
+    "topic": "Angers-Lens : le supporter qui regarde le direct sans voir le ballon",
+    "mode": "football",
+    "engine": "3d",
+    "duration": 77.3,
+    "video": "output/2026-11-28/tiktok_2026-11-28.mp4",
+    "caption": "Un match suivi à l’aveugle, ça compte quand même comme du soutien ? Et toi, tu soutiens qui ?\n\n#football #humourfoot #supporters #pourtoi",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false,
+    "text_source": "Pollinations",
+    "tiktok": "désactivé (publication manuelle après validation)"
   }
 ]
