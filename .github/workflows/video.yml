@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: "7 4 * * *"
   push:
-    paths: ["*.zip"]
+    paths: ["*.zip", "episodes/**", "app/pays.py"]
   workflow_dispatch:
     inputs:
       mode:
@@ -13,6 +13,10 @@ on:
       engine:
         description: "blender ou images"
         default: "blender"
+      pays_only:
+        description: "seulement les episodes pays personnifies (rapide)"
+        type: boolean
+        default: false
       script:
         description: "script JSON du depot a utiliser (ex : scripts/test_panenka.json), vide = script du jour"
         default: ""
@@ -36,6 +40,7 @@ jobs:
           fetch-depth: 0
 
       - name: Installer ou mettre a jour le code (zip le plus recent)
+        id: inst
         run: |
           git config user.name "tiktok-bot"
           git config user.email "tiktok-bot@users.noreply.github.com"
@@ -53,6 +58,7 @@ jobs:
             git rm -q -- *.zip
             git add -A
             git commit -m "Installation de l'application" && git push
+            echo "zip=1" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/setup-python@v5
@@ -100,6 +106,8 @@ jobs:
           # depot d'une mise a jour (zip) = video de test avec le script valide
           [ "${{ github.event_name }}" = "push" ] && [ -f scripts/test_panenka.json ] && S="scripts/test_panenka.json"
           [ -n "$S" ] && A="$A --script $S"
+          # nouvel episode pousse (sans zip) ou case cochee = seulement les episodes pays personnifies
+          if [ "${{ github.event.inputs.pays_only }}" = "true" ] || { [ "${{ github.event_name }}" = "push" ] && [ -z "${{ steps.inst.outputs.zip }}" ]; }; then A="--pays-only"; fi
           python main.py $A || { sleep 60; python main.py $A; }
 
       - name: Ranger le nouveau jeton TikTok dans les secrets chiffres

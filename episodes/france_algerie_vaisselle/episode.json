@@ -1,0 +1,576 @@
+{
+ "slug": "france_algerie_vaisselle",
+ "title": "France vs Algérie : le perdant fait la vaisselle",
+ "description": "France–Algérie : le perdant fait la vaisselle 😂🍽️ Rivaux sur le terrain, frères dans la vie ❤️ Et toi, tu soutiens qui ? Les deux ? 👇",
+ "hashtags": [
+  "#FranceAlgerie",
+  "#humour",
+  "#foot",
+  "#fraternité",
+  "#couscous"
+ ],
+ "best_time": "19:30",
+ "watermark": "HUMOUR · PERSONNAGES FICTIFS",
+ "characters": {
+  "fr": {
+   "name": "FRANCE",
+   "voice": "fr-FR-HenriNeural",
+   "rate": "+6%",
+   "pitch": "+0Hz",
+   "color": [
+    45,
+    95,
+    235
+   ]
+  },
+  "dz": {
+   "name": "ALGÉRIE",
+   "voice": "fr-FR-RemyMultilingualNeural",
+   "rate": "+2%",
+   "pitch": "-2Hz",
+   "color": [
+    25,
+    150,
+    75
+   ],
+   "fallback_voice": "fr-CA-AntoineNeural"
+  }
+ },
+ "images": {
+  "A": "A.jpg",
+  "B": "B.jpg",
+  "C": "C.jpg",
+  "D": "D.jpg"
+ },
+ "image_size": [
+  941,
+  1672
+ ],
+ "rigs": {
+  "A": {
+   "fr": {
+    "m": [
+     292,
+     532
+    ],
+    "lip": 522,
+    "chin": 598,
+    "mw": 42,
+    "head": [
+     265,
+     430
+    ],
+    "r": 165,
+    "eyes": [
+     [
+      268,
+      434,
+      24,
+      15
+     ]
+    ]
+   },
+   "dz": {
+    "m": [
+     683,
+     527
+    ],
+    "lip": 517,
+    "chin": 595,
+    "mw": 45,
+    "head": [
+     735,
+     420
+    ],
+    "r": 160,
+    "eyes": [
+     [
+      667,
+      432,
+      22,
+      15
+     ],
+     [
+      742,
+      447,
+      22,
+      15
+     ]
+    ]
+   },
+   "hands": [
+    [
+     "fr",
+     440,
+     780,
+     110
+    ],
+    [
+     "fr",
+     205,
+     910,
+     110
+    ]
+   ],
+   "chinhand": [
+    640,
+    620,
+    70
+   ]
+  },
+  "B": {
+   "fr": {
+    "m": [
+     292,
+     470
+    ],
+    "lip": 445,
+    "chin": 585,
+    "mw": 55,
+    "head": [
+     250,
+     390
+    ],
+    "r": 170,
+    "eyes": []
+   },
+   "dz": {
+    "m": [
+     700,
+     462
+    ],
+    "lip": 440,
+    "chin": 575,
+    "mw": 55,
+    "head": [
+     725,
+     370
+    ],
+    "r": 165,
+    "eyes": []
+   },
+   "clasp": [
+    390,
+    800,
+    120
+   ]
+  },
+  "C": {
+   "fr": {
+    "m": [
+     280,
+     374
+    ],
+    "lip": 354,
+    "chin": 455,
+    "mw": 58,
+    "jk": 0.17,
+    "head": [
+     275,
+     290
+    ],
+    "r": 160,
+    "eyes": [
+     [
+      256,
+      248,
+      25,
+      19
+     ],
+     [
+      356,
+      272,
+      23,
+      18
+     ]
+    ]
+   },
+   "dz": {
+    "m": [
+     683,
+     390
+    ],
+    "lip": 368,
+    "chin": 490,
+    "mw": 55,
+    "head": [
+     680,
+     310
+    ],
+    "r": 160,
+    "eyes": [
+     [
+      612,
+      307,
+      23,
+      18
+     ],
+     [
+      715,
+      280,
+      25,
+      19
+     ]
+    ]
+   },
+   "clasp": [
+    430,
+    750,
+    110
+   ],
+   "flags": [
+    [
+     380,
+     420,
+     110,
+     1
+    ],
+    [
+     850,
+     590,
+     110,
+     -1
+    ]
+   ]
+  },
+  "D": {
+   "fr": {
+    "m": [
+     305,
+     328
+    ],
+    "lip": 312,
+    "chin": 395,
+    "mw": 38,
+    "head": [
+     275,
+     280
+    ],
+    "r": 140,
+    "eyes": []
+   },
+   "dz": {
+    "m": [
+     612,
+     348
+    ],
+    "lip": 333,
+    "chin": 420,
+    "mw": 40,
+    "head": [
+     650,
+     300
+    ],
+    "r": 140,
+    "eyes": []
+   },
+   "flags": [
+    [
+     45,
+     330,
+     95,
+     1
+    ],
+    [
+     875,
+     300,
+     105,
+     -1
+    ]
+   ],
+   "heart": [
+    470,
+    125
+   ]
+  }
+ },
+ "scenes": [
+  {
+   "id": "hook",
+   "img": "C",
+   "camera": "slowzoom",
+   "items": [
+    [
+     "pop",
+     0.0,
+     "FRANCE vs ALGÉRIE",
+     120,
+     [
+      255,
+      255,
+      255
+     ],
+     1250,
+     [
+      20,
+      20,
+      40,
+      230
+     ],
+     2.3
+    ],
+    [
+     "pop",
+     0.35,
+     "LE PERDANT FAIT",
+     105,
+     [
+      255,
+      218,
+      40
+     ],
+     1480,
+     null,
+     2.0
+    ],
+    [
+     "pop",
+     0.6,
+     "LA VAISSELLE",
+     135,
+     [
+      255,
+      218,
+      40
+     ],
+     1610,
+     null,
+     1.75
+    ],
+    [
+     "sfx",
+     0.0,
+     "whistle"
+    ],
+    [
+     "sfx",
+     0.3,
+     "clap"
+    ],
+    [
+     "shake",
+     0.0,
+     2.35
+    ],
+    [
+     "wait",
+     2.35
+    ]
+   ]
+  },
+  {
+   "id": "debat",
+   "img": "A",
+   "camera": "speaker",
+   "items": [
+    [
+     "pop",
+     0.05,
+     "LA VEILLE DU MATCH...",
+     80,
+     [
+      255,
+      255,
+      255
+     ],
+     1180,
+     [
+      20,
+      20,
+      40,
+      220
+     ],
+     1.6
+    ],
+    [
+     "wait",
+     0.3
+    ],
+    [
+     "line",
+     "fr",
+     "Franchement, le foot, c'est nous. Deux étoiles sur le maillot !"
+    ],
+    [
+     "line",
+     "dz",
+     "Deux étoiles... Et qui t'a appris à faire le thé, mon frère ?"
+    ],
+    [
+     "line",
+     "fr",
+     "Bon, d'accord. Mais le couscous du dimanche, c'est chez moi !"
+    ],
+    [
+     "line",
+     "dz",
+     "Avec la semoule de ma mère. Et la recette de ma mère."
+    ]
+   ]
+  },
+  {
+   "id": "pari",
+   "img": "C",
+   "camera": "speaker",
+   "items": [
+    [
+     "sfx",
+     0.0,
+     "tvcrowd"
+    ],
+    [
+     "wait",
+     0.2
+    ],
+    [
+     "line",
+     "fr",
+     "Ce soir, le perdant fait la vaisselle. Tope là !",
+     {
+      "shake": true,
+      "sfx_end": "clap"
+     }
+    ],
+    [
+     "line",
+     "dz",
+     "Tope là ! Prépare l'éponge, mon frère.",
+     {
+      "shake": true
+     }
+    ]
+   ]
+  },
+  {
+   "id": "match",
+   "img": "B",
+   "camera": "speaker",
+   "items": [
+    [
+     "sfx",
+     0.0,
+     "tvcrowd"
+    ],
+    [
+     "sfx",
+     0.15,
+     "whistle"
+    ],
+    [
+     "pop",
+     0.1,
+     "COUP DE SIFFLET FINAL : MATCH NUL !",
+     78,
+     [
+      255,
+      255,
+      255
+     ],
+     1180,
+     [
+      215,
+      30,
+      45,
+      240
+     ],
+     2.0
+    ],
+    [
+     "wait",
+     1.0
+    ],
+    [
+     "line",
+     "fr",
+     "Match nul ?! Donc... personne ne fait la vaisselle !"
+    ],
+    [
+     "line",
+     "dz",
+     "Non. On la fait ensemble. Comme d'habitude."
+    ],
+    [
+     "laugh",
+     1.4
+    ]
+   ]
+  },
+  {
+   "id": "fin",
+   "img": "D",
+   "camera": "walk",
+   "items": [
+    [
+     "music_up",
+     0.0
+    ],
+    [
+     "sfx",
+     0.0,
+     "cheer"
+    ],
+    [
+     "line",
+     "dz",
+     "Allez, on rentre. C'est toi qui laves, moi j'essuie."
+    ],
+    [
+     "line",
+     "fr",
+     "Attends... c'est pas ce qu'on avait dit !"
+    ],
+    [
+     "pop",
+     0.0,
+     "RIVAUX SUR LE TERRAIN",
+     92,
+     [
+      255,
+      255,
+      255
+     ],
+     1430,
+     null,
+     99
+    ],
+    [
+     "pop",
+     0.35,
+     "FRÈRES DANS LA VIE",
+     110,
+     [
+      255,
+      218,
+      40
+     ],
+     1560,
+     null,
+     99
+    ],
+    [
+     "pop",
+     0.9,
+     "Et toi, tu soutiens qui ? Les deux ? ↓",
+     46,
+     [
+      255,
+      255,
+      255
+     ],
+     1710,
+     [
+      215,
+      30,
+      45,
+      240
+     ],
+     99
+    ],
+    [
+     "wait",
+     2.6
+    ]
+   ]
+  }
+ ]
+}

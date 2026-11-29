@@ -4,6 +4,7 @@
     python main.py --mode series   # forcer un épisode de la série
     python main.py --mode trend    # forcer un sujet tendance
     OFFLINE=1 python main.py       # test sans réseau (voix muette, visuels générés)
+    python main.py --pays-only     # seulement les épisodes « pays personnifiés » (dossier episodes/)
 """
 import argparse
 import json
@@ -14,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from app import analytics, animation3d, config, publish, render, scriptgen, subtitles, trends, tts, visuals
+from app import analytics, animation3d, config, pays, publish, render, scriptgen, subtitles, trends, tts, visuals
 
 
 def main() -> int:
@@ -22,7 +23,17 @@ def main() -> int:
     ap.add_argument("--mode", choices=["football", "series", "trend"])
     ap.add_argument("--script", help="script JSON déjà écrit (optionnel)")
     ap.add_argument("--music", help="musique libre de droits en fond (optionnel)")
+    ap.add_argument("--pays-only", action="store_true", help="seulement les épisodes « pays personnifiés » en attente")
     args = ap.parse_args()
+
+    # Épisodes « pays personnifiés » en attente (dossier episodes/) : voix Edge, bouches synchronisées, envoi Telegram
+    try:
+        for v in pays.run_pending(publish):
+            print(f"✅ Épisode pays personnifiés envoyé : {v}")
+    except Exception as e:
+        print(f"⚠️ Épisodes pays personnifiés : {e}")
+    if args.pays_only:
+        return 0
 
     t0 = time.time()
     now = datetime.now(ZoneInfo("Europe/Paris"))

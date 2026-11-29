@@ -58,3 +58,13 @@ Ensuite, elle se lance toute seule chaque matin vers 6 h 17 (heure de Paris).
 OFFLINE=1 python main.py
 ```
 Ce mode produit une vidéo complète, mais avec une voix muette et des fonds générés : il sert à vérifier le montage.
+
+## Vidéos « pays personnifiés » (France vs Algérie, style Pixar)
+Chaque dossier de `episodes/` contient 4 images (créées avec ChatGPT) et un fichier `episode.json`
+(dialogues, scènes, repères des visages). À l'exécution suivante, l'application :
+- génère une voix française naturelle **différente pour chaque personnage** (voix Microsoft Edge, gratuites) ;
+- anime les images : bouche calée sur la voix réelle, têtes, clignements, gestes, drapeaux, caméra ;
+- ajoute les sous-titres mot par mot, la musique **très basse sous les dialogues** (environ -21 dB) et les bruitages ;
+- envoie le MP4 sur Telegram, puis note l'épisode comme fait (`data/pays_done.json`).
+
+Test sans réseau : `PAYS_TEST_AUDIO=1 python -m app.pays episodes/france_algerie_vaisselle`
