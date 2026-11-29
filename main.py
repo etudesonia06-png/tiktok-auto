@@ -4,6 +4,7 @@
     python main.py --mode series   # forcer un épisode de la série
     python main.py --mode trend    # forcer un sujet tendance
     OFFLINE=1 python main.py       # test sans réseau (voix muette, visuels générés)
+    python main.py                 # dessin animé automatique du jour (mode par défaut, DAILY_ENGINE=auto)
     python main.py --pays-only     # seulement les épisodes « pays personnifiés » (dossier episodes/)
 """
 import argparse
@@ -15,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from app import analytics, animation3d, config, pays, publish, render, scriptgen, subtitles, trends, tts, visuals
+from app import analytics, animation3d, auto_episode, config, pays, publish, render, scriptgen, subtitles, trends, tts, visuals
 
 
 def main() -> int:
@@ -34,6 +35,12 @@ def main() -> int:
         print(f"⚠️ Épisodes pays personnifiés : {e}")
     if args.pays_only:
         return 1 if pays.pending() else 0  # épisode non envoyé = échec visible + alerte
+
+    # Dessin animé du jour 100 % automatique (tendances → scénario → images → animation IA → montage → Telegram)
+    if config.DAILY_ENGINE == "auto" and not args.script and not args.mode:
+        if auto_episode.run_daily(publish, analytics, trends, config.OUT_DIR):
+            return 0
+        print("⚠️ Dessin animé automatique indisponible : passage à l'ancienne chaîne")
 
     t0 = time.time()
     now = datetime.now(ZoneInfo("Europe/Paris"))

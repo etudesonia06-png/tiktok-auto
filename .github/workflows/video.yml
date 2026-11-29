@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: "7 4 * * *"
   push:
-    paths: ["*.zip", "episodes/**", "app/pays.py", "app/publish.py"]
+    paths: ["*.zip", "episodes/**", "app/**", "main.py"]
   workflow_dispatch:
     inputs:
       mode:
@@ -71,6 +71,14 @@ jobs:
           sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libegl1
           pip install -q -r requirements.txt
           mkdir -p assets/fonts
+          mkdir -p assets/models
+          M=assets/models/face_detection_yunet_2023mar.onnx
+          for u in "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx" \
+                   "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"; do
+            [ "$(stat -c%s $M 2>/dev/null || echo 0)" -gt 100000 ] && break
+            curl -fsSL -o $M "$u" || true
+          done
+          ls -l $M || echo "modele visages absent (secours Gemini)"
           [ -s assets/fonts/Montserrat.ttf ] || curl -fsSL -o assets/fonts/Montserrat.ttf "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
 
       - name: Blender (cache)
@@ -101,6 +109,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           BLENDER_BIN: /opt/blender/blender
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
@@ -114,7 +124,9 @@ jobs:
           [ "${{ github.event_name }}" = "push" ] && [ -f scripts/test_panenka.json ] && S="scripts/test_panenka.json"
           [ -n "$S" ] && A="$A --script $S"
           # nouvel episode pousse (sans zip) ou case cochee = seulement les episodes pays personnifies
-          if [ "${{ github.event.inputs.pays_only }}" = "true" ] || { [ "${{ github.event_name }}" = "push" ] && [ -z "${{ steps.inst.outputs.zip }}" ]; }; then A="--pays-only"; fi
+          # nouvel episode pousse (sans changement de code) ou case cochee = seulement les episodes pays personnifies
+          CH=$(git diff --name-only HEAD~1 2>/dev/null | grep -v '^episodes/' | grep -v '^data/' || true)
+          if [ "${{ github.event.inputs.pays_only }}" = "true" ] || { [ "${{ github.event_name }}" = "push" ] && [ -z "${{ steps.inst.outputs.zip }}" ] && [ -z "$CH" ]; }; then A="--pays-only"; fi
           python main.py $A || { sleep 60; python main.py $A; }
 
       - name: Ranger le nouveau jeton TikTok dans les secrets chiffres
@@ -127,6 +139,17 @@ jobs:
           echo "::add-mask::$(cat "$F")"
           [ -n "$GH_TOKEN" ] && gh secret set TIKTOK_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < "$F" || echo "jeton non mis a jour"
           rm -f "$F"
+
+      - name: Apercu du rendu (branche apercu, sans aucune cle)
+        if: always()
+        run: |
+          D=$(ls -d output/auto_* 2>/dev/null | tail -1)
+          [ -n "$D" ] || exit 0
+          mkdir -p /tmp/ap && cp "$D"/report.json "$D"/apercu.jpg /tmp/ap/ 2>/dev/null || true
+          cp "$D"/episode/A.jpg /tmp/ap/image_A.jpg 2>/dev/null || true
+          cp "$D"/episode/episode.json /tmp/ap/ 2>/dev/null || true
+          cd /tmp/ap && git init -q -b apercu && git add -A && git -c user.name=tiktok-bot -c user.email=tiktok-bot@users.noreply.github.com commit -qm "Apercu $(date +%F_%H%M)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apercu || echo "apercu non publie"
 
       - name: Video telechargeable 7 jours
         if: always()

@@ -44,13 +44,43 @@ def fetch_google_trends(limit: int = 15) -> list[dict]:
     return items
 
 
+NEWS_FEEDS = {
+    "actu": "https://news.google.com/rss?hl=fr&gl=FR&ceid=FR:fr",
+    "sport": "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=fr&gl=FR&ceid=FR:fr",
+    "foot": "https://news.google.com/rss/search?q=football+when:1d&hl=fr&gl=FR&ceid=FR:fr",
+    "buzz": "https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=fr&gl=FR&ceid=FR:fr",
+}
+
+
+def fetch_news(limit_per_feed: int = 10) -> list[dict]:
+    """Titres d'actualité du jour (Google News France, gratuit, sans clé)."""
+    out = []
+    for kind, url in NEWS_FEEDS.items():
+        try:
+            r = requests.get(url, timeout=20, headers={"User-Agent": "Mozilla/5.0"})
+            r.raise_for_status()
+            root = ET.fromstring(r.content)
+            n = 0
+            for it in root.iter("item"):
+                title = re.sub(r"\s+-\s+[^-]+$", "", (it.findtext("title") or "").strip())
+                if title and not BLOCKLIST.search(title):
+                    out.append({"topic": title, "traffic": f"actualité {kind}", "news": []})
+                    n += 1
+                if n >= limit_per_feed:
+                    break
+        except Exception as e:
+            print(f"[tendances] Google News {kind} indisponible : {e}")
+    return out
+
+
 def get_trends() -> list[dict]:
-    """Retourne une liste de sujets candidats (tendances + evergreen)."""
+    """Retourne une liste de sujets candidats (tendances + actualité + evergreen)."""
     trends: list[dict] = []
     if not config.OFFLINE:
         try:
             trends = fetch_google_trends()
         except Exception as e:  # le pipeline ne doit jamais s'arrêter pour ça
             print(f"[tendances] Google Trends indisponible : {e}")
+        trends += fetch_news()
     trends += [{"topic": t, "traffic": "evergreen", "news": []} for t in EVERGREEN]
     return trends

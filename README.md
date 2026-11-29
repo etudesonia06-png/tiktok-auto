@@ -68,3 +68,18 @@ Chaque dossier de `episodes/` contient 4 images (créées avec ChatGPT) et un fi
 - envoie le MP4 sur Telegram, puis note l'épisode comme fait (`data/pays_done.json`).
 
 Test sans réseau : `PAYS_TEST_AUDIO=1 python -m app.pays episodes/france_algerie_vaisselle`
+
+## Dessin animé automatique du jour (mode par défaut)
+Chaque matin, sans aucune intervention : tendances Google + actualité Google News → Gemini choisit le sujet au plus
+fort potentiel et écrit un sketch de 20-30 s (accroche dès la 1re seconde, chute drôle) → images style film
+d'animation 3D (Pollinations, gratuit) → repérage automatique des visages → **2 plans vraiment animés** (corps,
+bras, jambes, caméra) par Wan 2.2 sur Hugging Face (gratuit, environ 3 animations par jour avec un compte gratuit) →
+plans dialogués avec bouche synchronisée, zooms, secousses, rires → voix Edge par personnage → Telegram.
+
+Secrets facultatifs mais conseillés (gratuits) :
+| Secret | Où | Pourquoi |
+|---|---|---|
+| `HF_TOKEN` | huggingface.co → Settings → Access Tokens → « Read » | quota d'animation IA plus fiable |
+| `POLLINATIONS_API_KEY` | enter.pollinations.ai | génération d'images plus fiable |
+
+Le déroulé de chaque rendu (sans aucune clé) est publié sur la branche `apercu` : `report.json` + `apercu.jpg`.

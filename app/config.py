@@ -41,3 +41,4 @@ SCHEDULE = {0: "football", 1: "series", 2: "football", 3: "football", 4: "series
 TARGET_SECONDS = (61, 75)  # > 1 minute : éligible au Creator Rewards Program
 OFFLINE = os.getenv("OFFLINE", "0") == "1"
 ENGINE = os.getenv("ENGINE", "blender")  # "blender" (personnages 3D) ou "images"
+DAILY_ENGINE = os.getenv("DAILY_ENGINE", "auto")  # "auto" : dessin animé 20-30 s automatique ; "classic" : ancienne chaîne

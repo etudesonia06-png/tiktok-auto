@@ -277,8 +277,17 @@ def build_timeline(ep, epdir, work):
                 t = ln["t1"] + 0.22
             elif k == "laugh":
                 ev["laughs"].append((t, t + it[1])); t += it[1]
-        ev["scenes"].append(dict(id=sc["id"], img=sc["img"], camera=sc.get("camera", "speaker"), t0=s0, t1=t))
+        clip = None
+        if sc.get("clip") and (epdir / sc["clip"]).exists():
+            cap = cv2.VideoCapture(str(epdir / sc["clip"]))
+            n_, fps_ = cap.get(cv2.CAP_PROP_FRAME_COUNT), cap.get(cv2.CAP_PROP_FPS) or 16
+            cap.release()
+            if n_ > 4:
+                clip = dict(path=str(epdir / sc["clip"]), dur=n_ / fps_)
+                t = max(t, s0 + clip["dur"] * 0.97)  # le plan animé est montré en entier
+        ev["scenes"].append(dict(id=sc["id"], img=sc["img"], camera=sc.get("camera", "speaker"), t0=s0, t1=t, clip=clip))
     ev["total"] = t
+    ev["char_ids"] = list(chars)
     if ev["music_up"] is None:
         ev["music_up"] = t
     return ev, voice
@@ -294,7 +303,8 @@ def build_audio(ev, voice, dest):
     for who, start, a in voice:
         pass
     # enveloppes bouche par personnage, calculées sur l'audio réel
-    for who in {w for w, _, _ in voice} | {"fr", "dz"}:
+    ids = list(ev.get("char_ids") or ["fr", "dz"])
+    for who in {w for w, _, _ in voice} | set(ids):
         tr = np.zeros(n)
         for w, start, a in voice:
             if w == who:
@@ -308,7 +318,7 @@ def build_audio(ev, voice, dest):
         envs[who] = env
     laughs = np.zeros(n)
     for i, (a, b) in enumerate(ev["laughs"]):
-        for j, (who, f0) in enumerate((("fr", 165), ("dz", 125))):
+        for j, (who, f0) in enumerate(zip(ids[:2], (165, 125))):
             x = laugh(f0, b - a, i * 10 + j); s = int((a + 0.07 * j) * SR); e = min(n, s + len(x))
             laughs[s:e] += x[:e - s]
             hop = SR // FPS
@@ -362,6 +372,31 @@ class Animator:
         self.cache = {}
         self.col = {k: tuple(v["color"]) for k, v in ep["characters"].items()}
         self.names = {k: v["name"] for k, v in ep["characters"].items()}
+        self.clips = {}
+        for sc in ev["scenes"]:
+            if sc.get("clip") and sc["clip"]["path"] not in self.clips:
+                cap = cv2.VideoCapture(sc["clip"]["path"]); fr = []
+                while True:
+                    ok, im = cap.read()
+                    if not ok:
+                        break
+                    fr.append(im)
+                cap.release()
+                self.clips[sc["clip"]["path"]] = (fr, cap.get(cv2.CAP_PROP_FPS) or 16)
+
+    def clip_frame(self, clip, st):
+        """Image du plan animé par l'IA, recadrée en 1080x1920 (interpolée entre 2 images)."""
+        fr, fps = self.clips[clip["path"]]
+        fps = len(fr) / clip["dur"] if clip["dur"] else fps
+        x = min(st * fps, len(fr) - 1.001); i = int(x); a = x - i
+        im = fr[i] if a < 0.05 or i + 1 >= len(fr) else cv2.addWeighted(fr[i], 1 - a, fr[i + 1], a, 0)
+        h, w = im.shape[:2]; tw = h * W / H
+        if w > tw:
+            x0 = int((w - tw) / 2); im = im[:, x0:x0 + int(tw)]
+        else:
+            th = w * H / W; y0 = int((h - th) / 2); im = im[y0:y0 + int(th)]
+        im = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC)
+        return cv2.filter2D(im, -1, np.array([[0, -0.25, 0], [-0.25, 2, -0.25], [0, -0.25, 0]], np.float32))
 
     def P(self, x, y):
         return x * self.kx, y * self.ky
@@ -505,6 +540,9 @@ class Animator:
         ln = next((l for l in ev["lines"] if l["t0"] <= t < l["t1"]), None)
         speaker = ln["who"] if ln else None
         laughing = any(a <= t < b for a, b in ev["laughs"])
+        if sc.get("clip"):
+            return self.overlays(self.camera(self.clip_frame(sc["clip"], st), sc, st, t, ln, speaker, rigs, laughing),
+                                 sc, t, ln)
         DX = np.zeros((H, W), np.float32); DY = np.zeros((H, W), np.float32)
         cids = [k for k in rigs if k in ep["characters"]]
         for idx, cid in enumerate(cids):
@@ -552,20 +590,35 @@ class Animator:
             hx, hy = self.P(*rigs["heart"]); sy, sx = self.box(hx, hy, 260, 260)
             g = np.exp(-((self.GX[sy, sx] - hx) ** 2 + (self.GY[sy, sx] - hy) ** 2) / (2 * 110 ** 2)) * (0.25 + 0.25 * math.sin(2 * math.pi * 1.2 * t))
             frame[sy, sx] = np.clip(frame[sy, sx].astype(np.float32) + g[..., None] * np.array([180, 200, 255]), 0, 255).astype(np.uint8)
-        # caméra
+        return self.overlays(self.camera(frame, sc, st, t, ln, speaker, rigs, laughing), sc, t, ln)
+
+    def camera(self, frame, sc, st, t, ln, speaker, rigs, laughing):
+        ev = self.ev
         z = 1.04 + 0.02 * math.sin(2 * math.pi * 0.07 * t); cx, cy = W / 2, H / 2
         if st < 0.35:
             z += 0.12 * (1 - smooth(st / 0.35))
-        if speaker and sc["camera"] == "speaker" and speaker in rigs:
+        if speaker and sc["camera"] in ("speaker", "punch") and speaker in rigs:
             lt = t - ln["t0"]; hx, hy = self.P(*rigs[speaker]["head"])
-            z = max(z, 1.04 + 0.12 * smooth(lt / 0.4))
-            cx = W / 2 + (hx - W / 2) * 0.55 * smooth(lt / 0.4); cy = H / 2 + (hy + 250 - H / 2) * 0.5 * smooth(lt / 0.4)
+            if sc["camera"] == "punch":  # zoom sec sur celui qui parle
+                k = smooth(lt / 0.12); z = max(z, 1.06 + 0.13 * k)
+                cx = W / 2 + (hx - W / 2) * 0.7 * k; cy = H / 2 + (hy + 330 - H / 2) * 0.6 * k
+            else:
+                z = max(z, 1.04 + 0.14 * smooth(lt / 0.4))
+                cx = W / 2 + (hx - W / 2) * 0.6 * smooth(lt / 0.4); cy = H / 2 + (hy + 250 - H / 2) * 0.5 * smooth(lt / 0.4)
+        if sc["camera"] == "orbit":
+            z = 1.14 + 0.03 * st; cx = W / 2 + 70 * math.sin(st * 0.9 - 0.8); cy = H / 2 - 40
+        if sc["camera"] == "clip":
+            z = 1.0 + 0.015 * st
         if sc["camera"] == "slowzoom":
             z = 1.0 + 0.05 * st
         if sc["camera"] == "walk":
             z = 1.02 + 0.03 * st; cy = H / 2 - 6 * abs(math.sin(2 * math.pi * 1.8 * t))
         if laughing:
             cx += 6 * math.sin(t * 40); cy += 5 * math.cos(t * 37)
+        for a, b in ev["shakes"]:
+            if a <= t < b:
+                k = 1 - (t - a) / max(0.01, b - a)
+                cx += 14 * k * math.sin(t * 61); cy += 11 * k * math.cos(t * 53); z = max(z, 1.03)
         cw, ch = W / z, H / z
         x0 = min(max(cx - cw / 2, 0), W - cw); y0 = min(max(cy - ch / 2, 0), H - ch)
         frame = cv2.warpAffine(frame, np.array([[z, 0, -x0 * z], [0, z, -y0 * z]], np.float32), (W, H),
@@ -576,11 +629,14 @@ class Animator:
                 p = 1 - abs(dt) / 0.12
                 frame = np.roll(cv2.blur(frame, (int(5 + 90 * p) | 1, 1)), int((1 if dt < 0 else -1) * 140 * p), axis=1)
                 if dt >= 0:
-                    frame = cv2.addWeighted(frame, 1 - 0.5 * p, np.full_like(frame, 255), 0.5 * p, 0)
-        # textes
+                    frame = cv2.addWeighted(frame, 1 - 0.25 * p, np.full_like(frame, 255), 0.25 * p, 0)
+        return frame
+
+    def overlays(self, frame, sc, t, ln):
+        ev, ep = self.ev, self.ep
         if "wm" not in self.cache:
             self.cache["wm"] = self.text_img(ep.get("watermark", "HUMOUR · PERSONNAGES FICTIFS"), F_ARCH, 26, (255, 255, 255), stroke=0, box=(0, 0, 0, 120), pad=12)
-        hook_pop = any(p["sc"] == 0 and p["t0"] <= t < p["t1"] for p in ev["pops"]) and sc is ev["scenes"][0]
+        hook_pop = any(p["t0"] <= t < p["t1"] and 1180 <= p["y"] <= 1420 for p in ev["pops"]) and sc is ev["scenes"][0]
         self.paste(frame, self.cache["wm"], W / 2, 1262 if not hook_pop else 1095, 1.0)
         for p in ev["pops"]:
             if p["t0"] <= t < p["t1"] and ev["scenes"][p["sc"]] is sc:
