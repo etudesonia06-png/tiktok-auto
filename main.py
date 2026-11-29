@@ -33,7 +33,7 @@ def main() -> int:
     except Exception as e:
         print(f"⚠️ Épisodes pays personnifiés : {e}")
     if args.pays_only:
-        return 0
+        return 1 if pays.pending() else 0  # épisode non envoyé = échec visible + alerte
 
     t0 = time.time()
     now = datetime.now(ZoneInfo("Europe/Paris"))

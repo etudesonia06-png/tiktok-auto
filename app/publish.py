@@ -28,17 +28,25 @@ def write_post(script: dict, video: Path, dest: Path) -> dict:
 
 
 def _chat_id(base: str) -> str:
-    """Identifiant Telegram : secret TELEGRAM_CHAT_ID, sinon le dernier message envoyé au bot."""
+    """Identifiant Telegram : secret TELEGRAM_CHAT_ID, sinon identifiant mémorisé (cache privé GitHub,
+    jamais dans le dépôt), sinon le dernier message envoyé au bot (Telegram ne le garde que 24 h)."""
     if config.TELEGRAM_CHAT_ID:
         return config.TELEGRAM_CHAT_ID
+    import os
+    cache = Path(os.getenv("TG_CHAT_FILE", Path.home() / ".tg_chat" / "id"))
     try:
         upd = requests.get(f"{base}/getUpdates", timeout=30).json().get("result", [])
         for u in reversed(upd):
             msg = u.get("message") or u.get("edited_message") or {}
             if msg.get("chat", {}).get("type") == "private":
-                return str(msg["chat"]["id"])
+                cid = str(msg["chat"]["id"])
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                cache.write_text(cid)
+                return cid
     except Exception as e:
         print(f"[telegram] getUpdates : {e}")
+    if cache.exists() and cache.read_text().strip():
+        return cache.read_text().strip()
     return ""
 
 

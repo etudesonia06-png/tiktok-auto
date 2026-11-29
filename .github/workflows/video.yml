@@ -87,6 +87,13 @@ jobs:
           sudo mkdir -p $BLENDER_DIR && sudo tar -xJf /tmp/b.tar.xz -C $BLENDER_DIR --strip-components=1
           sudo chown -R $USER $BLENDER_DIR
 
+      - name: Identifiant Telegram memorise (cache prive)
+        uses: actions/cache@v4
+        with:
+          path: ~/.tg_chat
+          key: tg-chat-${{ github.run_id }}
+          restore-keys: tg-chat-
+
       - name: Creer la video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
