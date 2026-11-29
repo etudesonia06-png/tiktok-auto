@@ -465,6 +465,9 @@ def run_daily(publish_mod, analytics_mod, trends_mod, outroot: Path) -> Path | N
     out = outroot / f"auto_{slug}"
     epdir = out / "episode"
     REPORT.update(date=slug, debut=time.strftime("%H:%M:%S"))
+    # présence des secrets (oui/non uniquement, jamais leur valeur)
+    REPORT["secrets_presents"] = {k: bool(os.getenv(k)) for k in
+                                  ("GEMINI_API_KEY", "CF_ACCOUNT_ID", "CF_API_TOKEN", "HF_TOKEN", "TELEGRAM_BOT_TOKEN")}
     try:
         cands = trends_mod.get_trends()
         log("tendances", len(cands) > 8, f"{len(cands)} sujets candidats")
