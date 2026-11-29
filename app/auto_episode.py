@@ -188,7 +188,32 @@ STYLE = ("3D animated feature film still, Pixar Disney style, vertical 9:16 comp
          "highly detailed, no text, no letters, no logo, no watermark")
 
 
+def _cloudflare(prompt, dest, seed) -> bool:
+    """FLUX.1 schnell sur Cloudflare Workers AI (offre gratuite quotidienne). Image carrée → recadrée en 9:16."""
+    acc, tok = os.getenv("CF_ACCOUNT_ID", ""), os.getenv("CF_API_TOKEN", "")
+    if not (acc and tok):
+        return False
+    try:
+        r = requests.post(f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/@cf/black-forest-labs/flux-1-schnell",
+                          headers={"Authorization": f"Bearer {tok}"}, timeout=120,
+                          json={"prompt": prompt.replace("vertical 9:16 composition", "characters close together in the center of the frame"),
+                                "steps": 8, "seed": seed})
+        img = r.json().get("result", {}).get("image") if r.status_code == 200 else None
+        if not img:
+            log("image cloudflare", False, f"HTTP {r.status_code} {r.text[:150]}")
+            return False
+        dest.write_bytes(base64.b64decode(img))
+        im = Image.open(dest).convert("RGB"); w, h = im.size; tw = int(h * 9 / 16)
+        im.crop(((w - tw) // 2, 0, (w - tw) // 2 + tw, h)).resize((tw * 3 // 2, h * 3 // 2), Image.LANCZOS).save(dest, quality=95)
+        return True
+    except Exception as e:
+        log("image cloudflare", False, e)
+        return False
+
+
 def gen_image(prompt: str, dest: Path, seed: int, w=768, h=1344) -> bool:
+    if _cloudflare(prompt, dest, seed):
+        return True
     key = os.getenv("POLLINATIONS_API_KEY", "")
     q = urllib.parse.quote(prompt[:1500])
     urls = []
@@ -202,12 +227,15 @@ def gen_image(prompt: str, dest: Path, seed: int, w=768, h=1344) -> bool:
                 r = requests.get(u, timeout=180)
                 if r.status_code == 200 and r.headers.get("content-type", "").startswith("image") and len(r.content) > 20000:
                     dest.write_bytes(r.content)
-                    Image.open(dest).convert("RGB").save(dest, quality=95)
+                    im = Image.open(dest).convert("RGB")
+                    if "key=" not in u:  # sans clé : petit logo en bas à droite → on le retire en recadrant
+                        W_, H_ = im.size; im = im.crop((int(W_ * 0.03), 0, int(W_ * 0.97), int(H_ * 0.95)))
+                    im.save(dest, quality=95)
                     return True
                 last = f"HTTP {r.status_code} {r.text[:120] if not r.headers.get('content-type','').startswith('image') else ''}"
             except Exception as e:
                 last = str(e)
-        time.sleep(8 * (attempt + 1))
+        time.sleep(47)  # sans clé : 1 image toutes les 45 s
     log("image", False, last)
     return False
 
@@ -278,9 +306,10 @@ def rig_image(path: Path) -> dict | None:
         mx, my = f["mouth"]
         mw = max(f["mw"] * 1.15, fw * 0.12)
         er = max(6, fw * 0.11)
-        rig[cid] = {"m": [mx, my], "lip": my - fh * 0.03, "chin": min(h - 1, my + fh * 0.2), "mw": mw,
+        x, y, fw, fh, mx, my, mw, er = (float(v) for v in (x, y, fw, fh, mx, my, mw, er))
+        rig[cid] = {"m": [mx, my], "lip": my - fh * 0.03, "chin": min(h - 1.0, my + fh * 0.2), "mw": mw,
                     "head": [x + fw / 2, y + fh * 0.45], "r": fw * 0.62,
-                    "eyes": [[ex, ey, er, er * 0.65] for ex, ey in f["eyes"]]}
+                    "eyes": [[float(ex), float(ey), er, er * 0.65] for ex, ey in f["eyes"]]}
     log(f"visages {path.name}", True, src)
     return rig
 
