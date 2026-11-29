@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: "7 4 * * *"
   push:
-    paths: ["*.zip", "episodes/**", "app/pays.py"]
+    paths: ["*.zip", "episodes/**", "app/pays.py", "app/publish.py"]
   workflow_dispatch:
     inputs:
       mode:

@@ -1,4 +1,4 @@
-"""Vidéos « pays personnifiés » (style Pixar) à partir d'images fixes.
+"""Vidéos « pays personnifiés » (style Pixar) à partir d'images fixes, voix par personnage.
 
 Pour chaque épisode (dossier episodes/<nom>/ avec images + episode.json) :
   1. voix françaises naturelles Microsoft Edge (gratuites), une voix par personnage ;
