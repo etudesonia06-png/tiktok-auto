@@ -50,5 +50,18 @@
     "best_time": "19:00",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-11-30",
+    "title": "Le tirage de la Coupe",
+    "topic": "Le tirage de la Coupe",
+    "mode": "dessin_anime",
+    "engine": "auto+2ia",
+    "duration": 20.0,
+    "video": "auto_le_tirage_de_la_coupe.mp4",
+    "caption": "Il a vraiment battu les champions 😂 Et toi, ton équipe a tiré qui ? 👇\n\n#pourtoi #football #humour #coupedefrance #dessinanime",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true
   }
 ]
