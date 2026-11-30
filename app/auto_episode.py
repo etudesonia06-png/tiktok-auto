@@ -99,7 +99,7 @@ Réponds UNIQUEMENT avec ce JSON :
 }}"""
 
 
-SCRIPT_MODELS = [m.strip() for m in os.getenv("GEMINI_SCRIPT_MODELS", "gemini-pro-latest,gemini-2.5-pro").split(",") if m.strip()]
+SCRIPT_MODELS = [m.strip() for m in os.getenv("GEMINI_SCRIPT_MODELS", "").split(",") if m.strip()]
 
 
 def _gemini(parts, temperature=0.95, models=None):
@@ -108,7 +108,7 @@ def _gemini(parts, temperature=0.95, models=None):
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         for attempt in range(2):
             try:
-                r = requests.post(url, params={"key": config.GEMINI_API_KEY}, timeout=120, json={
+                r = requests.post(url, params={"key": config.GEMINI_API_KEY}, timeout=75, json={
                     "contents": [{"parts": parts}],
                     "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}})
                 if r.status_code != 200:
@@ -207,7 +207,7 @@ def validate(s):
 # --------------------------------------------------------------------------- images
 QUALITY = ("masterpiece 3D animated feature film still, Pixar Disney DreamWorks style, octane render, subsurface skin, "
            "ultra sharp focus, crisp details, expressive big eyes, appealing stylized proportions, cinematic rim lighting, "
-           "vibrant colors, no text, no letters, no logo, no watermark")
+           "vibrant colors, characters fully clothed, no text, no letters, no logo, no watermark")
 STYLE = ("{q}. Two very different cartoon characters side by side facing the camera, medium shot from head to knees, "
          "LEFT: {a}. RIGHT: {b}. Setting: {setting}. Both mouths closed, clear well-lit faces.")
 CLOSE = ("{q}. Close-up portrait from chest up of one cartoon character: {look}. Looking at the camera, "
