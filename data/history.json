@@ -76,5 +76,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-11-30",
+    "title": "Le scandale de l'arbitrage !",
+    "topic": "La polémique après le match Auxerre-Marseille",
+    "mode": "football",
+    "engine": "3d",
+    "duration": 37.7,
+    "video": "output/2026-11-30/tiktok_2026-11-30.mp4",
+    "caption": "Entre les erreurs d'arbitrage et la mauvaise foi des supporters, on n'est pas sortis de l'auberge ! Et toi, penalty ou pas penalty ?\n\n#pourtoi #football #ligue1 #humourfoot #teamom",
+    "best_time": "18:30",
+    "status": "en attente de validation",
+    "telegram": true
   }
 ]
