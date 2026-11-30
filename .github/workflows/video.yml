@@ -1,10 +1,9 @@
 name: Video TikTok du jour
 
 on:
-  schedule:
-    - cron: "7 4 * * *"
+  # la video quotidienne est faite par le Studio 3D (studio3d.yml) ; ce flux sert aux episodes et aux mises a jour
   push:
-    paths: ["*.zip", "episodes/**", "app/**", "main.py"]
+    paths: ["*.zip", "episodes/**", "app/**", "main.py", "!app/studio3d.py", "!app/studio_scene.py"]
   workflow_dispatch:
     inputs:
       mode:

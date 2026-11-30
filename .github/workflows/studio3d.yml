@@ -1,0 +1,189 @@
+name: Studio 3D (video du jour)
+
+# Sketch 3D quotidien (Momo, Leo, Kiki au stade), rendu Blender reparti sur 12 machines GitHub gratuites.
+# Message de commit contenant [apercu] = rendu rapide de 12 images fixes (sans son ni Telegram).
+on:
+  schedule:
+    - cron: "7 4 * * *"
+  push:
+    paths: ["app/studio3d.py", "app/studio_scene.py", ".github/workflows/studio3d.yml"]
+  workflow_dispatch:
+    inputs:
+      apercu:
+        description: "apercu rapide (12 images fixes)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio3d
+  cancel-in-progress: true
+
+env:
+  BLENDER_DIR: /opt/blender
+  BLENDER_VERSION: "4.2.3"
+  SHARDS: "12"
+  STUDIO_SAMPLES: "24"
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      preview: ${{ steps.mode.outputs.preview }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: mode
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          P=""
+          if [ "${{ github.event.inputs.apercu }}" = "true" ]; then P=1; fi
+          if printf '%s' "$MSG" | grep -q "\[apercu\]"; then P=1; fi
+          echo "preview=$P" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependances
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q -r requirements.txt
+      - name: Scenario, voix, visemes, plans
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TZ: Europe/Paris
+        run: |
+          python -m app.studio3d prepare work
+          for i in $(seq 0 $((SHARDS-1))); do
+            STUDIO_PREVIEW="${{ steps.mode.outputs.preview }}" python -m app.studio3d shard work $i $SHARDS
+          done
+          rm -f work/v*.mp3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prep
+          path: work
+          retention-days: 2
+
+  render:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bibliotheques Blender
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libegl1
+      - name: Blender (cache)
+        id: cb
+        uses: actions/cache@v4
+        with:
+          path: /opt/blender
+          key: blender-4.2.3
+      - name: Installer Blender
+        if: steps.cb.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/b.tar.xz "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          sudo mkdir -p $BLENDER_DIR && sudo tar -xJf /tmp/b.tar.xz -C $BLENDER_DIR --strip-components=1
+          sudo chown -R $USER $BLENDER_DIR
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep
+          path: work
+      - name: Rendu Blender (tranche ${{ matrix.shard }})
+        run: |
+          mkdir -p frames logs
+          S=$(date +%s)
+          /opt/blender/blender -b --factory-startup -noaudio -t 0 -P app/studio_scene.py -- work/spec_${{ matrix.shard }}.json frames \
+            > logs/blender_${{ matrix.shard }}.txt 2>&1 || echo "ECHEC Blender" >> logs/blender_${{ matrix.shard }}.txt
+          echo "duree_s=$(( $(date +%s) - S )) images=$(ls frames | wc -l)" >> logs/blender_${{ matrix.shard }}.txt
+          tail -5 logs/blender_${{ matrix.shard }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.shard }}
+          path: frames
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: log-${{ matrix.shard }}
+          path: logs
+          retention-days: 2
+
+  assemble:
+    needs: [prepare, render]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependances
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep
+          path: work
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: work/frames
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: log-*
+          path: work/logs
+          merge-multiple: true
+      - name: Identifiant Telegram memorise (cache prive)
+        uses: actions/cache@v4
+        with:
+          path: ~/.tg_chat
+          key: tg-chat-${{ github.run_id }}
+          restore-keys: tg-chat-
+      - name: Montage, sous-titres, son, Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STUDIO_PREVIEW: ${{ needs.prepare.outputs.preview }}
+          TZ: Europe/Paris
+        run: python -m app.studio3d assemble work work/frames
+      - name: Historique
+        if: needs.prepare.outputs.preview != '1'
+        run: |
+          git config user.name "tiktok-bot"; git config user.email "tiktok-bot@users.noreply.github.com"
+          git pull -q --rebase || true
+          git add data/ && git commit -qm "Studio 3D du $(date +%F)" && git push || echo "rien a enregistrer"
+      - name: Apercu (branche apercu, sans aucune cle)
+        if: always()
+        run: |
+          mkdir -p /tmp/ap
+          cp work/report.json work/apercu.jpg work/image_pleine.jpg work/meta.json /tmp/ap/ 2>/dev/null || true
+          for f in work/logs/blender_*.txt; do [ -f "$f" ] && { echo "== $f"; grep -iE "error|erreur|traceback|ECHEC|duree_s" "$f" | tail -8; } ; done > /tmp/ap/blender_log.txt 2>/dev/null || true
+          head -c 300000 work/logs/blender_0.txt > /tmp/ap/blender_0.txt 2>/dev/null || true
+          cd /tmp/ap && git init -q -b apercu && git add -A && git -c user.name=tiktok-bot -c user.email=tiktok-bot@users.noreply.github.com commit -qm "Apercu studio $(date +%F_%H%M)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apercu || true
+      - name: Video telechargeable 7 jours
+        if: needs.prepare.outputs.preview != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-studio
+          path: work/*.mp4
+          retention-days: 7
+      - name: Alerte Telegram si echec
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ] || exit 0
+          curl -s --form-string chat_id="$TELEGRAM_CHAT_ID" --form-string text="Studio 3D : la video du jour a echoue, nouvel essai automatique demain." "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" > /dev/null
