@@ -113,6 +113,7 @@ def _gemini(parts, temperature=0.95, models=None):
                     "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}})
                 if r.status_code != 200:
                     if r.status_code == 404:
+                        REPORT.setdefault("gemini_erreurs", []).append(f"{model}: inexistant")
                         break  # modèle inexistant : suivant
                     raise RuntimeError(f"HTTP {r.status_code} {r.text[:200]}")
                 txt = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"] if not p.get("thought"))
@@ -120,6 +121,9 @@ def _gemini(parts, temperature=0.95, models=None):
                 return json.loads(re.sub(r"^```(json)?|```$", "", txt.strip(), flags=re.M))
             except Exception as e:
                 last = f"{model}: {e}"
+                REPORT.setdefault("gemini_erreurs", []).append(re.sub(r"key=[^&\s]+", "key=***", last)[:160])
+                if "429" in str(e) or "403" in str(e):
+                    break  # quota ou accès refusé pour ce modèle : suivant
                 time.sleep(3)
     raise RuntimeError(last)
 
@@ -223,7 +227,8 @@ def _cf_creds():
     if hexid(tok) and not hexid(acc):
         acc, tok = tok, acc
         log("cloudflare", True, "compte et jeton étaient inversés : corrigé")
-    diag = {"compte_format_ok": hexid(acc), "longueur_jeton": len(tok)}
+    diag = {"compte_format_ok": hexid(acc), "longueur_jeton": len(tok), "jeton_identique_au_compte": tok == acc,
+            "jeton_ressemble_a_un_identifiant": hexid(tok)}
     try:
         v = requests.get("https://api.cloudflare.com/client/v4/user/tokens/verify",
                          headers={"Authorization": f"Bearer {tok}"}, timeout=20).json()
@@ -371,12 +376,17 @@ def rig_image(path: Path, ids=("a", "b")) -> dict | None:
     if len(faces) < n:
         faces, src = _faces_gemini(path, w, h), "gemini"
     faces = sorted(faces, key=lambda f: -f["box"][2] * f["box"][3])[:n]
-    if len(faces) < n:
-        log(f"visages {path.name}", False, f"{len(faces)} visage(s) trouvé(s)")
+    if not faces:
+        log(f"visages {path.name}", False, "aucun visage")
         return None
     faces.sort(key=lambda f: f["box"][0])
-    rig = {}
-    for cid, f in zip(ids, faces):
+    pairs = list(zip(ids, faces))
+    if len(faces) < n:  # un seul visage trouvé sur un plan à deux : on l'attribue selon sa position
+        f = faces[0]
+        pairs = [(ids[0] if f["box"][0] + f["box"][2] / 2 < w / 2 else ids[-1], f)]
+        log(f"visages {path.name}", True, f"{src} : 1 visage sur {n} (rig partiel)")
+    rig = {"_partiel": len(faces) < n}
+    for cid, f in pairs:
         x, y, fw, fh = f["box"]
         mx, my = f["mouth"]
         mw = max(f["mw"] * 1.15, fw * 0.12)
@@ -385,7 +395,8 @@ def rig_image(path: Path, ids=("a", "b")) -> dict | None:
         rig[cid] = {"m": [mx, my], "lip": my - fh * 0.03, "chin": min(h - 1.0, my + fh * 0.2), "mw": mw,
                     "head": [x + fw / 2, y + fh * 0.45], "r": fw * 0.62,
                     "eyes": [[float(ex), float(ey), er, er * 0.65] for ex, ey in f["eyes"]]}
-    log(f"visages {path.name}", True, src)
+    if not rig["_partiel"]:
+        log(f"visages {path.name}", True, src)
     return rig
 
 
@@ -460,13 +471,25 @@ def build_episode(script: dict, epdir: Path) -> dict | None:
             continue
         prompt, ids = plan[key]
         p = epdir / f"{key}.jpg"
-        for k in range(3):  # jusqu'à 3 essais pour obtenir des visages bien détectés
-            if gen_image(prompt, p, seed + k * 7 + len(key)):
-                rig = rig_image(p, ids)
-                if rig:
-                    imgs[key], rigs[key] = p.name, rig
+        best = None
+        for k in range(3):  # jusqu'à 3 essais pour obtenir tous les visages
+            pk = epdir / f"{key}_{k}.jpg"
+            if gen_image(prompt, pk, seed + k * 7 + len(key)):
+                rig = rig_image(pk, ids)
+                if rig and (best is None or len(rig) > len(best[1])):
+                    best = (pk, rig)
+                if rig and not rig.get("_partiel"):
                     break
+        if best:
+            best[0].replace(p)
+            rig = {k_: v for k_, v in best[1].items() if not k_.startswith("_")}
+            imgs[key], rigs[key] = p.name, rig
         log(f"image {key}", key in imgs)
+    if "W" not in imgs:  # pas de plan large : on se sert d'un gros plan ou du décor final
+        for k in ("E", "CA", "CB"):
+            if k in imgs:
+                imgs["W"], rigs["W"] = imgs[k], rigs[k]
+                break
     if "W" not in imgs:
         return None
     for key in ("CA", "CB", "E"):

@@ -40,7 +40,9 @@ def main() -> int:
     if config.DAILY_ENGINE == "auto" and not args.script and not args.mode:
         if auto_episode.run_daily(publish, analytics, trends, config.OUT_DIR):
             return 0
-        print("⚠️ Dessin animé automatique indisponible : passage à l'ancienne chaîne")
+        # pas de repli sur l'ancienne chaîne (personnages en boules, 60-90 min) : échec visible, nouvel essai, alerte Telegram
+        print("⚠️ Dessin animé automatique indisponible")
+        return 1
 
     t0 = time.time()
     now = datetime.now(ZoneInfo("Europe/Paris"))
