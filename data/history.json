@@ -141,5 +141,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-11-30",
+    "title": "Le roi du coup franc raté",
+    "topic": "Football : À 34 ans, Neymar passe la barre des 500 buts dans sa carrière",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 18.2,
+    "video": "le_roi_du_coup_franc_rat.mp4",
+    "caption": "Momo a voulu imiter les plus grands, ça s'appelle un échec critique. Vous auriez fait mieux ? ⚽😂\n\n#pourtoi #humour #football #sketch #drole",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
