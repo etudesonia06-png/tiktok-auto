@@ -1,7 +1,7 @@
 name: Studio 3D (video du jour)
 
 # Sketch 3D quotidien (Momo, Leo, Kiki au stade), rendu Blender reparti sur 12 machines GitHub gratuites.
-# Message de commit contenant [apercu] = rendu rapide de 12 images fixes (sans son ni Telegram).
+# Message de commit contenant [apercu] = rendu rapide de 20 images fixes (sans son ni Telegram).
 on:
   schedule:
     - cron: "7 4 * * *"
@@ -24,8 +24,8 @@ concurrency:
 env:
   BLENDER_DIR: /opt/blender
   BLENDER_VERSION: "4.2.3"
-  SHARDS: "12"
-  STUDIO_SAMPLES: "24"
+  SHARDS: "20"
+  STUDIO_SAMPLES: "16"
 
 jobs:
   prepare:
@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
       - name: Bibliotheques Blender

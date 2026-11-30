@@ -89,14 +89,14 @@ def ell(loc, r, m, parent, scale=(1, 1, 1), seg=20, level=1):
 def capsule(top, length, r, m, parent, r2=None):
     """Membre qui descend de `top` sur `length` (le long de -Z local), arrondi aux deux bouts."""
     r2 = r2 or r
-    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=r2, radius2=r, depth=length, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=r2, radius2=r, depth=length, location=(0, 0, 0))
     o = bpy.context.active_object
     o.location = (top[0], top[1], top[2] - length / 2)
     o.parent = parent
     o.data.materials.append(m)
-    smooth(o, 1)
-    ell(top, r * 1.02, m, parent, seg=14, level=0)
-    ell((top[0], top[1], top[2] - length), r2 * 1.02, m, parent, seg=14, level=0)
+    smooth(o, 0)
+    ell(top, r, m, parent, seg=16, level=0)
+    ell((top[0], top[1], top[2] - length), r2, m, parent, seg=16, level=0)
     return o
 
 
@@ -214,7 +214,7 @@ def build_supporter(c):
         for sx in (-1, 1):
             ell((sx * hr * 0.95, 0.1, hr * 0.85), hr * 0.5, hair, head, seg=16)
             ell((sx * hr * 0.98, -0.02, -hr * 0.32), hr * 0.09, mat(srgb("#f6c21c"), 0.2, metal=1.0), head, level=0)
-        ell((0, -hr * 0.2, hr * 0.92), hr * 0.85, band, head, scale=(1.05, 0.35, 0.22))  # bandeau
+        ell((0, 0.0, hr * 0.5), hr * 1.03, band, head, scale=(1, 1, 0.14), seg=24)  # bandeau
     face = build_face(cid, head, hr, skin)
     return dict(id=cid, root=root, body=body, torso=torso, neck=neck, head=head, arms=arms, legs=legs,
                 tail=None, x=c["x"], scale=S, **face)
@@ -226,8 +226,9 @@ def build_lion(c):
     root = empty(cid, (c["x"], 0, 0))
     root.scale = (S, S, S)
     col = c.get("colors") or ["#ffffff", "#1fa34a", "#f6c21c"]
-    fur = mat((0.85, 0.42, 0.08), 0.75, sheen=0.6, sss=0.05, name="fur")
-    mane = mat((0.42, 0.14, 0.02), 0.85, sheen=0.8, name="mane")
+    fur = mat((0.80, 0.33, 0.04), 0.7, sheen=0.6, sss=0.05, name="fur")
+    mane = mat((0.30, 0.09, 0.01), 0.85, sheen=0.8, name="mane")
+    mane2 = mat((0.48, 0.17, 0.02), 0.85, sheen=0.8, name="mane2")
     cream = mat((0.98, 0.82, 0.55), 0.7, sheen=0.4)
     jersey = mat(srgb(col[0]), 0.62, sheen=0.4)
     band = mat(srgb(col[1]), 0.6, sheen=0.3)
@@ -245,11 +246,11 @@ def build_lion(c):
     neck = empty(cid + "_neck", (0, 0, 0.86), torso)
     head = empty(cid + "_head", (0, 0, 0.42), neck)
     hr = 0.42
-    for ring, (n, rad, rr, yy) in enumerate(((22, 1.12, 0.3, 0.18), (16, 0.86, 0.26, 0.26))):
+    for ring, (n, rad, rr, yy) in enumerate(((30, 1.18, 0.2, 0.16), (24, 1.0, 0.19, 0.22), (18, 0.8, 0.17, 0.28))):
         for k in range(n):
-            a = k / n * 2 * math.pi + ring * 0.2
-            ell((math.cos(a) * hr * rad, yy, math.sin(a) * hr * rad + 0.03), rr * (0.9 + 0.2 * rnd.random()), mane, head,
-                seg=12, level=0)
+            a = k / n * 2 * math.pi + ring * 0.37
+            ell((math.cos(a) * hr * rad, yy, math.sin(a) * hr * rad + 0.03), rr * (0.85 + 0.3 * rnd.random()),
+                mane if (k + ring) % 3 else mane2, head, scale=(1, 0.8, 1), seg=12, level=0)
     ell((0, 0, 0), hr, fur, head, scale=(1, 0.95, 0.98), seg=28, level=2)
     ell((0, -hr * 0.82, -hr * 0.28), hr * 0.42, cream, head, scale=(1.25, 0.75, 0.75))   # museau
     ell((0, -hr * 1.12, -hr * 0.08), hr * 0.15, mat((0.08, 0.04, 0.03), 0.3, coat=0.5), head, scale=(1.3, 0.8, 0.8))
@@ -475,9 +476,15 @@ def setup_render():
     gl.threshold = 1.2
     gl.size = 7
     gl.mix = -0.75
+    hs = nt.nodes.new("CompositorNodeHueSat")
+    try:
+        hs.inputs["Saturation"].default_value = 1.3
+    except Exception:
+        pass
     comp = nt.nodes.new("CompositorNodeComposite")
     nt.links.new(rl.outputs["Image"], gl.inputs["Image"])
-    nt.links.new(gl.outputs["Image"], comp.inputs["Image"])
+    nt.links.new(gl.outputs["Image"], hs.inputs["Image"])
+    nt.links.new(hs.outputs["Image"], comp.inputs["Image"])
     s.render.use_compositing = True
 
 
@@ -665,19 +672,19 @@ def camera(actors):
         for f in range(f0, f1 + 1):
             u = (f - f0) / n
             if kind == "large":
-                c = (lerp(-0.6, 0.6, u), -7.8 + 0.6 * u, 1.9); tg = (0, 0, 1.55); lens, fs = 26, 4.0
+                c = (lerp(-0.6, 0.6, u), -7.8 + 0.6 * u, 1.9); tg = (0, 0, 1.6); lens, fs = 22, 4.0
             elif kind == "plan_moyen":
-                c = (x * 0.6 + lerp(-0.4, 0.2, u), -4.8 + 0.3 * u, 2.0); tg = (x * 0.7, 0, hz * 0.8); lens, fs = 34, 2.8
+                c = (x * 0.6 + lerp(-0.4, 0.2, u), -4.8 + 0.3 * u, 2.0); tg = (x * 0.7, 0, hz * 0.75); lens, fs = 26, 2.8
             elif kind == "contre_plongee":
-                c = (x + 0.5, -2.9 + 0.25 * u, 0.55); tg = (x, 0, hz * 0.82); lens, fs = 28, 2.8
+                c = (x + 0.5, -3.1 + 0.25 * u, 0.55); tg = (x, 0, hz * 0.8); lens, fs = 22, 2.8
             elif kind == "zoom_choc":
                 kz = min(1, u * 6)
                 ke = kz * kz * (3 - 2 * kz)
-                c = (x * 0.9, -3.2, hz * 0.98); tg = (x, 0, lerp(hz * 0.82, hz * 0.97, ke)); lens, fs = lerp(30, 62, ke), 2.0
+                c = (x * 0.9, -3.2, hz * 0.98); tg = (x, 0, lerp(hz * 0.82, hz * 0.97, ke)); lens, fs = lerp(26, 48, ke), 2.0
             elif kind == "plongee":
                 c = (x * 0.5, -4.2, 4.0); tg = (x * 0.6, 0, 1.1); lens, fs = 30, 3.5
             else:  # gros_plan : tête dans le tiers haut, sous-titres sur le torse
-                c = (x * 0.9 + lerp(0.15, -0.15, u), -2.8 + 0.3 * u, hz * 0.95); tg = (x, 0, hz * 0.88); lens, fs = 40, 1.8
+                c = (x * 0.9 + lerp(0.15, -0.15, u), -2.9 + 0.3 * u, hz * 0.97); tg = (x, 0, hz * 0.83); lens, fs = 28, 1.8
             # caméra portée (légers tremblements) + secousses
             hx = 0.012 * math.sin(f * 0.37) + 0.008 * math.sin(f * 0.91)
             hy = 0.01 * math.sin(f * 0.53 + 1)
