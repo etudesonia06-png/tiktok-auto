@@ -607,7 +607,7 @@ def animate(actors):
                 hips = [(-0.45 * max(0, sw), 0.8 * max(0, sw)), (-0.45 * max(0, -sw), 0.8 * max(0, -sw))]
             elif act in ("tombe", "evanouit"):
                 u = min(1.0, k * 2.2)
-                rx = 1.35 * (u ** 2)
+                rx = -1.35 * (u ** 2)  # tombe en arrière, dans la boue, loin de la caméra
                 hips = [(-0.4 * u, 0.3 * u)] * 2
             elif act == "court":
                 sw = math.sin(t * 2 * math.pi * 3.2)

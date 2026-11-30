@@ -319,6 +319,9 @@ def prepare(out: Path):
         kind = sc["shot"] if not others_act else "large"  # une action d'un autre personnage doit être à l'image
         if i == 0 and not others_act:  # accroche : plan dynamique, jamais un plan large fixe
             kind = "zoom_choc" if not sc["actions"] else "contre_plongee"
+        big = {"tombe", "evanouit", "saute", "celebre", "danse", "court"}
+        if any(a in big for a in sc["actions"].values()) and kind not in ("large",):
+            kind = "plan_moyen" if not others_act else "large"  # une grande action se filme en plan moyen ou large
         ln_end = next((int(l["t1"] * FPS) for l in lines if l["scene"] == i), f0)
         if sc["line"] and f1 - ln_end >= int(0.7 * FPS) and i < len(scenes) - 1:
             other = next((c for c in IDS if c != subj and sc["emotions"][c] in ("choc", "rire", "colere", "peur", "malin")),
