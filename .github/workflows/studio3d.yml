@@ -33,6 +33,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       preview: ${{ steps.mode.outputs.preview }}
+      notg: ${{ steps.mode.outputs.notg }}
     steps:
       - uses: actions/checkout@v4
       - id: mode
@@ -42,7 +43,9 @@ jobs:
           P=""
           if [ "${{ github.event.inputs.apercu }}" = "true" ]; then P=1; fi
           if printf '%s' "$MSG" | grep -q "\[apercu\]"; then P=1; fi
+          N=""; if printf '%s' "$MSG" | grep -q "\[sans-telegram\]"; then N=1; fi
           echo "preview=$P" >> "$GITHUB_OUTPUT"
+          echo "notg=$N" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -155,6 +158,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           STUDIO_PREVIEW: ${{ needs.prepare.outputs.preview }}
+          STUDIO_NO_TELEGRAM: ${{ needs.prepare.outputs.notg }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TZ: Europe/Paris
         run: python -m app.studio3d assemble work work/frames
       - name: Historique
@@ -167,7 +172,8 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/ap
-          cp work/report.json work/apercu.jpg work/image_pleine.jpg work/meta.json /tmp/ap/ 2>/dev/null || true
+          cp work/report.json work/apercu.jpg work/image_pleine.jpg work/meta.json work/apercu_540.mp4 /tmp/ap/ 2>/dev/null || true
+          echo "${{ github.run_id }}" > /tmp/ap/run_id.txt
           for f in work/logs/blender_*.txt; do [ -f "$f" ] && { echo "== $f"; grep -iE "error|erreur|traceback|ECHEC|duree_s" "$f" | tail -8; } ; done > /tmp/ap/blender_log.txt 2>/dev/null || true
           head -c 300000 work/logs/blender_0.txt > /tmp/ap/blender_0.txt 2>/dev/null || true
           cd /tmp/ap && git init -q -b apercu && git add -A && git -c user.name=tiktok-bot -c user.email=tiktok-bot@users.noreply.github.com commit -qm "Apercu studio $(date +%F_%H%M)"
@@ -177,7 +183,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: video-studio
-          path: work/*.mp4
+          path: |
+            work/*.mp4
+            work/publication.json
           retention-days: 7
       - name: Alerte Telegram si echec
         if: failure()

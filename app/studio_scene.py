@@ -167,6 +167,8 @@ def build_legs(cid, body, hip_z, hip_x, m_leg, m_shoe, L1, L2, r):
         kn = empty(f"{cid}_kn{sx}", (0, 0, -L1), hp)
         capsule((0, 0, 0), L2, r * 0.88, m_leg, kn, r2=r * 0.8)
         ell((0, -r * 0.9, -L2 - r * 0.5), r * 1.5, m_shoe, kn, scale=(1, 1.7, 0.7), seg=16)
+        mud_stains(kn, [(sx * r * 0.3, -r * 0.85, -L2 * rnd.uniform(0.4, 0.9)), (0, -r * 2.0, -L2 - r * 0.3),
+                        (-sx * r * 0.5, -r * 0.8, -L2 * rnd.uniform(0.1, 0.5))], r * 0.55)
         legs.append({"hip": hp, "kn": kn, "sx": sx})
     return legs
 
@@ -209,11 +211,16 @@ def build_supporter(c):
         ell((0, 0.02, hr * 1.05), hr * 0.26, jersey, head, seg=12)
     if style == "bonnet_moustache":
         ell((0, -hr * 0.9, -hr * 0.24), hr * 0.3, hair, head, scale=(1.3, 0.35, 0.33))
-    if style == "puffs":
+    if style == "puffs":  # chignon haut + deux tresses + créoles dorées
         ell((0, 0.05, hr * 0.25), hr * 1.05, hair, head, scale=(1, 1, 0.75), seg=24)
+        ell((0, 0.12, hr * 1.12), hr * 0.42, hair, head, scale=(1.1, 1.0, 0.85), seg=18)
         for sx in (-1, 1):
-            ell((sx * hr * 0.95, 0.1, hr * 0.85), hr * 0.5, hair, head, seg=16)
-            ell((sx * hr * 0.98, -0.02, -hr * 0.32), hr * 0.09, mat(srgb("#f6c21c"), 0.2, metal=1.0), head, level=0)
+            for k in range(5):
+                ell((sx * hr * 0.88, hr * 0.35, hr * (0.05 - 0.28 * k)), hr * (0.17 - 0.012 * k), hair, head, seg=10, level=0)
+            bpy.ops.mesh.primitive_torus_add(major_radius=hr * 0.13, minor_radius=hr * 0.025,
+                                             location=(sx * hr * 1.0, -0.02, -hr * 0.4), rotation=(0, math.pi / 2, 0))
+            ring = bpy.context.active_object; ring.parent = head
+            ring.data.materials.append(mat(srgb("#f6c21c"), 0.2, metal=1.0))
         ell((0, 0.0, hr * 0.5), hr * 1.03, band, head, scale=(1, 1, 0.14), seg=24)  # bandeau
     face = build_face(cid, head, hr, skin)
     return dict(id=cid, root=root, body=body, torso=torso, neck=neck, head=head, arms=arms, legs=legs,
@@ -264,35 +271,65 @@ def build_lion(c):
 
 # ============================================================== stade
 def stripes_material():
+    """Pelouse rayée détrempée : grandes plaques de boue brillante, flaques, herbe arrachée."""
     m = bpy.data.materials.new("pitch")
     m.use_nodes = True
     nt = m.node_tree
+    L = nt.links.new
     b = nt.nodes["Principled BSDF"]
     tc = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = 0.55
     sn = nt.nodes.new("ShaderNodeMath"); sn.operation = "SINE"
     gt = nt.nodes.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = 0
-    noise = nt.nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 60
-    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
-    mix.inputs[6].default_value = (0.03, 0.16, 0.025, 1)
-    mix.inputs[7].default_value = (0.05, 0.24, 0.035, 1)
-    mix2 = nt.nodes.new("ShaderNodeMix"); mix2.data_type = "RGBA"; mix2.inputs[0].default_value = 0.18
-    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.25
-    nt.links.new(tc.outputs["Object"], sep.inputs[0])
-    nt.links.new(sep.outputs["X"], mul.inputs[0])
-    nt.links.new(mul.outputs[0], sn.inputs[0])
-    nt.links.new(sn.outputs[0], gt.inputs[0])
-    nt.links.new(gt.outputs[0], mix.inputs[0])
-    nt.links.new(mix.outputs[2], mix2.inputs[6])
-    nt.links.new(noise.outputs["Color"], mix2.inputs[7])
-    nt.links.new(mix2.outputs[2], b.inputs["Base Color"])
-    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
-    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
-    b.inputs["Roughness"].default_value = 0.9
+    grass = nt.nodes.new("ShaderNodeMix"); grass.data_type = "RGBA"
+    grass.inputs[6].default_value = (0.018, 0.09, 0.012, 1)
+    grass.inputs[7].default_value = (0.03, 0.14, 0.018, 1)
+    L(tc.outputs["Object"], sep.inputs[0]); L(sep.outputs["X"], mul.inputs[0]); L(mul.outputs[0], sn.inputs[0])
+    L(sn.outputs[0], gt.inputs[0]); L(gt.outputs[0], grass.inputs[0])
+    # masque de boue : bruit large, plus de boue près des personnages (zone de jeu)
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 0.22; nz.inputs["Detail"].default_value = 6
+    nz.inputs["Roughness"].default_value = 0.65
+    L(tc.outputs["Object"], nz.inputs["Vector"])
+    rm = nt.nodes.new("ShaderNodeValToRGB")
+    rm.color_ramp.elements[0].position = 0.42; rm.color_ramp.elements[1].position = 0.52
+    L(nz.outputs["Fac"], rm.inputs[0])
+    mud_col = nt.nodes.new("ShaderNodeMix"); mud_col.data_type = "RGBA"
+    fine = nt.nodes.new("ShaderNodeTexNoise"); fine.inputs["Scale"].default_value = 9; fine.inputs["Detail"].default_value = 8
+    L(tc.outputs["Object"], fine.inputs["Vector"])
+    L(fine.outputs["Fac"], mud_col.inputs[0])
+    mud_col.inputs[6].default_value = (0.10, 0.055, 0.025, 1)
+    mud_col.inputs[7].default_value = (0.20, 0.12, 0.055, 1)
+    ground = nt.nodes.new("ShaderNodeMix"); ground.data_type = "RGBA"
+    L(rm.outputs["Color"], ground.inputs[0]); L(grass.outputs[2], ground.inputs[6]); L(mud_col.outputs[2], ground.inputs[7])
+    # flaques : creux du bruit → brun très sombre et miroir
+    pud = nt.nodes.new("ShaderNodeValToRGB")
+    pud.color_ramp.elements[0].position = 0.6; pud.color_ramp.elements[1].position = 0.64
+    L(nz.outputs["Fac"], pud.inputs[0])
+    col = nt.nodes.new("ShaderNodeMix"); col.data_type = "RGBA"
+    L(pud.outputs["Color"], col.inputs[0]); L(ground.outputs[2], col.inputs[6])
+    col.inputs[7].default_value = (0.035, 0.02, 0.01, 1)
+    L(col.outputs[2], b.inputs["Base Color"])
+    rough = nt.nodes.new("ShaderNodeMapRange")
+    L(rm.outputs["Color"], rough.inputs["Value"])
+    rough.inputs["To Min"].default_value = 0.9; rough.inputs["To Max"].default_value = 0.32
+    r2 = nt.nodes.new("ShaderNodeMath"); r2.operation = "MINIMUM"
+    L(rough.outputs["Result"], r2.inputs[0])
+    inv = nt.nodes.new("ShaderNodeMapRange"); L(pud.outputs["Color"], inv.inputs["Value"])
+    inv.inputs["To Min"].default_value = 1.0; inv.inputs["To Max"].default_value = 0.04
+    L(inv.outputs["Result"], r2.inputs[1])
+    L(r2.outputs[0], b.inputs["Roughness"])
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.45
+    L(fine.outputs["Fac"], bump.inputs["Height"]); L(bump.outputs["Normal"], b.inputs["Normal"])
     if "Sheen Weight" in b.inputs:
-        b.inputs["Sheen Weight"].default_value = 0.5
+        b.inputs["Sheen Weight"].default_value = 0.3
     return m
+
+
+def mud_stains(parent, spots, r=0.07):
+    mud = mat((0.13, 0.07, 0.03), 0.35, name="mud")
+    for loc in spots:
+        ell(loc, r * rnd.uniform(0.7, 1.3), mud, parent, scale=(1.2, 0.5, 0.8), seg=10, level=0)
 
 
 def build_stadium(crowd_cols):

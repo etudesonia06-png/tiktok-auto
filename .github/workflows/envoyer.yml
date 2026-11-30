@@ -1,0 +1,49 @@
+name: Envoyer une video validee sur Telegram
+
+# Pour envoyer une video deja rendue (par ex. apres une verification) : ecrire l'identifiant du rendu dans data/envoyer.txt
+on:
+  push:
+    paths: ["data/envoyer.txt"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Recuperer la video
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RID=$(head -1 data/envoyer.txt | tr -dc '0-9')
+          gh run download "$RID" -n video-studio -D envoi -R "${{ github.repository }}"
+          ls -la envoi
+      - name: Identifiant Telegram memorise (cache prive)
+        uses: actions/cache@v4
+        with:
+          path: ~/.tg_chat
+          key: tg-chat-${{ github.run_id }}
+          restore-keys: tg-chat-
+      - name: Envoyer
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import json, glob
+          from pathlib import Path
+          from app import publish
+          v = [p for p in glob.glob("envoi/*.mp4") if "apercu" not in p][0]
+          post = json.loads(Path("envoi/publication.json").read_text(encoding="utf-8"))
+          ok = publish.send_telegram(Path(v), post, "🎬 Studio 3D · vérifiée avant envoi")
+          print("envoye" if ok else "ECHEC")
+          raise SystemExit(0 if ok else 1)
+          PY

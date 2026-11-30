@@ -149,13 +149,70 @@ def validate(s):
     return s
 
 
+KEYWORDS = [(r"\bsaut|\bsaute", "saute"), (r"\btomb|\bchute|\bglisse", "tombe"), (r"\bdans", "danse"),
+            (r"\bregard|\bl[àa]-bas|\bvoil[àa]", "pointe"), (r"\bapplaud|\bbravo", "applaudit"),
+            (r"\bpleur|\bsnif", "pleure"), (r"\bcour[sr]|\bfonce", "court"), (r"\bévanou|\bmalaise", "evanouit"),
+            (r"\bbut+\b|\bgaga+l|\bvictoire|\bchampion", "celebre"), (r"\bboue|\bsale", "haussement")]
+
+
+def enforce_actions(s):
+    """Une réplique qui parle d'un geste le fait faire au personnage (ex. « je glisse » → il tombe)."""
+    for x in s["scenes"]:
+        low = x["line"].lower()
+        if x["speaker"] not in x["actions"]:
+            for pat, act in KEYWORDS:
+                if re.search(pat, low):
+                    x["actions"][x["speaker"]] = act
+                    break
+    return s
+
+
+QA_PROMPT = """Tu es le directeur artistique et le correcteur d'une série TikTok d'animation 3D (Momo, Léo le lion, Kiki,
+toujours au bord d'un terrain de foot boueux dans un stade). Voici le scénario JSON proposé :
+{script}
+
+Vérifie et CORRIGE :
+1. Orthographe, grammaire, accents et ponctuation française PARFAITS dans chaque réplique (elles deviennent les sous-titres).
+2. Cohérence : l'histoire se comprend du début à la fin, chaque réplique répond à la précédente, la chute découle de l'histoire.
+3. Chaque action physique correspond EXACTEMENT à ce qui est dit (si quelqu'un dit qu'il glisse dans la boue, il "tombe" ;
+   s'il montre quelque chose, il "pointe"…), et les émotions collent aux répliques.
+4. Rien qui ne puisse pas être montré : uniquement les 3 personnages, le stade, la pelouse boueuse, le ballon, la foule.
+   Supprime toute mention d'un objet, lieu, animal ou personnage qui n'existe pas dans le décor.
+5. Humour : chaque réplique doit être claire et drôle ; remplace les répliques faibles ou incompréhensibles.
+6. Durée : 40 à 55 mots au total, 7 à 9 scènes, accroche dès la 1re seconde, chute inattendue.
+Donne une note de 0 à 10 (qualité d'un sketch pro) au scénario CORRIGÉ.
+Réponds UNIQUEMENT avec le JSON complet corrigé (même format), avec en plus "note" (nombre) et "corrections" (liste courte)."""
+
+
+def review_script(s):
+    from . import auto_episode
+    best = s
+    for rnd_ in range(2):
+        try:
+            payload = {k: v for k, v in best.items() if k not in ("idees", "note", "corrections")}
+            r = auto_episode._gemini([{"text": QA_PROMPT.format(script=json.dumps(payload, ensure_ascii=False))}],
+                                     temperature=0.4)
+            note = float(r.get("note", 0))
+            r2 = validate(r)
+            r2["note"], r2["corrections"] = note, r.get("corrections", [])
+            log("relecture scénario", True, f"note {note}/10 : {'; '.join(map(str, r2['corrections']))[:200]}")
+            best = r2
+            if note >= 9:
+                break
+        except Exception as e:
+            log("relecture scénario", False, e)
+            break
+    REPORT["note_scenario"] = best.get("note")
+    return best
+
+
 def write_script():
     from . import analytics, auto_episode, trends
     cands = trends.get_trends()
     log("tendances", len(cands) > 8, f"{len(cands)} sujets")
     if config.OFFLINE or not config.GEMINI_API_KEY:
         log("scénario", False, "Gemini non configuré : démonstration")
-        return demo_script()
+        return enforce_actions(demo_script())
     hist = analytics.load_history()
     prompt = PROMPT.format(account=config.ACCOUNT, emotions=", ".join(EMOTIONS), actions=", ".join(ACTIONS),
                            shots=", ".join(SHOTS), recent=", ".join(h.get("topic", "") for h in hist[-14:]) or "aucun",
@@ -165,7 +222,8 @@ def write_script():
         try:
             s = validate(auto_episode._gemini([{"text": prompt}]))
             log("scénario", True, f"{s['title']} — {s.get('why', '')}")
-            REPORT["gemini"] = auto_episode.REPORT.get("modeles_gemini", [])[-1:]
+            s = enforce_actions(review_script(s))
+            REPORT["gemini"] = auto_episode.REPORT.get("modeles_gemini", [])[-2:]
             return s
         except Exception as e:
             log("scénario", False, f"essai {attempt + 1} : {e}")
@@ -236,16 +294,18 @@ def prepare(out: Path):
         for c, act in sc["actions"].items():
             actions.append([c, act, f0 + 2, f1])
         subj = next(iter(sc["actions"]), sc["speaker"]) if not sc["line"] else sc["speaker"]
-        dur = s1 - s0
-        if dur > 3.3 and sc["shot"] != "large":  # plan long : coupe sur la réaction d'un autre personnage
-            mid = f0 + (f1 - f0) // 2
-            other = next(c for c in IDS if c != subj and sc["emotions"][c] != "neutre") if any(
-                c != subj and sc["emotions"][c] != "neutre" for c in IDS) else IDS[(IDS.index(subj) + 1) % 3]
-            shots += [{"start": f0, "end": mid, "type": sc["shot"], "subject": subj},
-                      {"start": mid + 1, "end": f1, "type": "gros_plan" if sc["shot"] != "gros_plan" else "plan_moyen",
-                       "subject": other}]
+        # la caméra montre toujours celui qui parle pendant sa réplique ; si une action est faite par un autre,
+        # on cadre large pour voir les deux. Coupe sur la réaction d'un autre seulement APRÈS la réplique.
+        others_act = [c for c in sc["actions"] if c != subj]
+        kind = sc["shot"] if not others_act else ("large" if len(others_act) > 1 else "plan_moyen")
+        ln_end = next((int(l["t1"] * FPS) for l in lines if l["scene"] == i), f0)
+        if sc["line"] and f1 - ln_end >= int(0.7 * FPS) and i < len(scenes) - 1:
+            other = next((c for c in IDS if c != subj and sc["emotions"][c] in ("choc", "rire", "colere", "peur", "malin")),
+                         IDS[(IDS.index(subj) + 1) % 3])
+            shots += [{"start": f0, "end": ln_end + 2, "type": kind, "subject": subj},
+                      {"start": ln_end + 3, "end": f1, "type": "gros_plan", "subject": other}]
         else:
-            shots.append({"start": f0, "end": f1, "type": sc["shot"], "subject": subj})
+            shots.append({"start": f0, "end": f1, "type": kind, "subject": subj})
         if "choc" in sc["emotions"].values() or any(a in ("tombe", "evanouit", "saute") for a in sc["actions"].values()):
             shakes.append([f0 + 2, f0 + 12])
         if i == 0:
@@ -259,6 +319,7 @@ def prepare(out: Path):
             pops.append({"t0": s0 + 0.1, "t1": min(s1, s0 + 1.7), "text": str(sc["onscreen"]).upper()[:24],
                          "color": [255, 255, 255], "box": [215, 30, 45]})
     shots[-1]["end"] = nf - 1
+    REPORT["controle_plans"] = check_shots(shots, lines)
     pops.append({"t0": total - 1.35, "t1": total, "text": "LA SUITE ? ABONNE-TOI", "color": [255, 255, 255],
                  "box": [20, 110, 230], "cta": True})
     sfx_ev.append((timeline[-1][0] + 0.3, "cheer"))
@@ -304,6 +365,21 @@ def prepare(out: Path):
     REPORT.update(duree=round(total, 1), images=nf, plans=len(shots), preparation_s=round(time.time() - t_start))
     (out / "report.json").write_text(json.dumps(REPORT, ensure_ascii=False, indent=1), encoding="utf-8")
     log("préparation", True, f"{total:.1f} s, {nf} images, {len(shots)} plans")
+
+
+def check_shots(shots, lines):
+    """Vérifie que celui qui parle est à l'image pendant (presque) toute sa réplique."""
+    bad = []
+    for ln in lines:
+        f0, f1 = int(ln["t0"] * FPS), int(ln["t1"] * FPS)
+        seen = 0
+        for f in range(f0, f1 + 1):
+            sh = next((x for x in shots if x["start"] <= f <= x["end"]), None)
+            if sh and (sh["subject"] == ln["who"] or sh["type"] in ("large", "plan_moyen", "plongee")):
+                seen += 1
+        if seen < 0.9 * (f1 - f0 + 1):
+            bad.append(ln["text"])
+    return {"ok": not bad, "repliques_hors_champ": bad}
 
 
 def boom():
@@ -390,9 +466,12 @@ class Overlay:
                 k = min(1.0, (t - p["t0"]) / 0.18)
                 s = pays.ease_out_back(k)
                 self.pop(im, p, s)
-        for ln in self.meta["lines"]:
-            if ln["t0"] - 0.05 <= t < ln["t1"] + 0.25:
-                self.subtitle(im, d, ln, t)
+        cur = None
+        for ln in self.meta["lines"]:  # une seule réplique à la fois : la plus récente commencée
+            if ln["t0"] - 0.05 <= t < ln["t1"] + 0.3:
+                cur = ln
+        if cur:
+            self.subtitle(im, d, cur, t)
         return im
 
     def pop(self, im, p, s):
@@ -483,20 +562,98 @@ def assemble(out: Path, frames_dir: Path):
     silent.unlink(missing_ok=True)
     from .auto_episode import contact_sheet
     contact_sheet(video, out / "apercu.jpg")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(video), "-vf", "scale=540:960", "-c:v", "libx264", "-crf", "30",
+                    "-preset", "veryfast", "-c:a", "aac", "-b:a", "96k", str(out / "apercu_540.mp4")])
+    qa = quality_check(out, video, meta, len(missing), nf)
+    REPORT["controle_final"] = qa
     s = meta["script"]
     post = publish.write_post({"title": s["title"], "description": s.get("description", s["title"]),
                                "hashtags": s.get("hashtags", ["#pourtoi"]), "best_time": s.get("best_time", "19:30"),
                                "mode": "studio3d", "topic": s.get("topic")}, video, out / "publication.json")
     sent = False
-    if not os.getenv("STUDIO_NO_TELEGRAM"):
-        sent = publish.send_telegram(video, post, "🎬 Studio 3D : Momo, Léo et Kiki au stade")
-    log("telegram", sent)
+    extra = f"🎬 Studio 3D · contrôle qualité : {qa.get('note', '?')}/10"
+    if not qa["envoyer"]:
+        log("telegram", False, "vidéo bloquée par le contrôle qualité : " + "; ".join(qa["problemes"])[:200])
+        alert(f"⚠️ Vidéo du jour refusée par le contrôle qualité ({'; '.join(qa['problemes'])[:300]}). Je la refais.")
+    elif not os.getenv("STUDIO_NO_TELEGRAM"):
+        sent = publish.send_telegram(video, post, extra)
+        log("telegram", sent)
     analytics.add_history({"date": datetime.now(ZoneInfo("Europe/Paris")).strftime("%Y-%m-%d"), "title": s["title"],
                            "topic": s.get("topic"), "mode": "studio3d", "engine": "blender-studio",
                            "duration": round(meta["total"], 1), "video": video.name, "caption": post["caption"],
                            "best_time": post["best_time"], "status": "en attente de validation", "telegram": sent})
     (out / "report.json").write_text(json.dumps(REPORT, ensure_ascii=False, indent=1), encoding="utf-8")
     return video
+
+
+def alert(text):
+    import requests
+    tok = os.getenv("TELEGRAM_BOT_TOKEN")
+    if not tok:
+        return
+    try:
+        from .publish import _chat_id
+        base = f"https://api.telegram.org/bot{tok}"
+        cid = _chat_id(base)
+        if cid:
+            requests.post(f"{base}/sendMessage", data={"chat_id": cid, "text": text}, timeout=30)
+    except Exception as e:
+        print(f"[studio] alerte : {e}")
+
+
+QA_VISION = """Tu es le contrôleur qualité exigeant d'une série TikTok d'animation 3D. Personnages attendus, identiques partout :
+MOMO (grand, moustache, bonnet vert, maillot rouge et vert), LÉO (mascotte lion, maillot blanc), KIKI (petite, chignon et
+tresses, maillot vert et jaune), au bord d'un terrain boueux dans un stade. Voici 8 images de la vidéo, dans l'ordre,
+avec la réplique entendue à ce moment :
+{lines}
+Vérifie : personnages reconnaissables et cohérents, celui qui parle est bien à l'image, action visible cohérente avec la
+réplique, sous-titres lisibles sans faute et ne cachant pas les visages, aucun élément étrange ou sans rapport, image nette.
+Réponds UNIQUEMENT en JSON : {{"note": 0-10, "problemes": ["..."], "points_forts": ["..."]}}"""
+
+
+def quality_check(out: Path, video: Path, meta: dict, missing: int, nf: int) -> dict:
+    """Contrôle avant envoi : technique (images, durée, son, sous-titres) + regard de Gemini sur 8 images."""
+    import base64
+    import io
+    probs = []
+    if missing > nf * 0.02:
+        probs.append(f"{missing} images 3D manquantes")
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
+                               capture_output=True, text=True).stdout.strip() or 0)
+    if not (8 <= dur <= MAX_DUR + 1.0):
+        probs.append(f"durée {dur:.1f} s")
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
+                         capture_output=True).stdout
+    pcm = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+    if len(pcm) == 0 or np.sqrt(np.mean(pcm ** 2)) < 0.02:
+        probs.append("son absent ou trop faible")
+    if REPORT.get("controle_plans", {}).get("repliques_hors_champ"):
+        probs.append("réplique dite hors champ")
+    res = {"duree": round(dur, 1), "problemes_techniques": list(probs)}
+    note = None
+    if config.GEMINI_API_KEY and not config.OFFLINE:
+        try:
+            from . import auto_episode
+            parts, desc = [], []
+            for k in range(8):
+                t = dur * (k + 0.5) / 8
+                png = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
+                                      "-vf", "scale=540:960", "-f", "image2pipe", "-vcodec", "mjpeg", "-"],
+                                     capture_output=True).stdout
+                parts.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(png).decode()}})
+                ln = next((l for l in meta["lines"] if l["t0"] - 0.1 <= t <= l["t1"] + 0.3), None)
+                desc.append(f"image {k + 1} ({t:.1f} s) : " + (f"{ln['who'].upper()} dit « {ln['text']} »" if ln else "silence"))
+            r = auto_episode._gemini(parts + [{"text": QA_VISION.format(lines="\n".join(desc))}], temperature=0.2)
+            note = float(r.get("note", 0))
+            res.update(note=note, problemes_vus=r.get("problemes", [])[:6], points_forts=r.get("points_forts", [])[:4])
+        except Exception as e:
+            res["vision"] = f"indisponible : {e}"[:200]
+    seuil = float(os.getenv("STUDIO_QA_MIN", "6"))
+    if note is not None and note < seuil:
+        probs.append(f"note Gemini {note}/10 : " + "; ".join(res.get("problemes_vus", []))[:200])
+    res["problemes"], res["envoyer"] = probs, not probs
+    log("contrôle final", not probs, json.dumps(res, ensure_ascii=False)[:300])
+    return res
 
 
 def assemble_preview(out: Path, frames_dir: Path):
