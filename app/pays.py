@@ -123,8 +123,18 @@ def synth_line(text, ch, path, seed):
     raise RuntimeError(f"Edge TTS indisponible : {last}")
 
 
+def _tokens(text):
+    out = []
+    for tok in text.split():
+        if out and re.fullmatch(r"[!?:;»…,.]+", tok):
+            out[-1] += "\u00a0" + tok  # « vol manifeste ! » : la ponctuation reste collée au mot
+        else:
+            out.append(tok)
+    return out
+
+
 def align_words(text, words, dur):
-    toks = text.split()
+    toks = _tokens(text)
     if words and len(words) == len(toks):
         return [(s, e, tok) for (s, e, _), tok in zip(words, toks)]
     if words:  # Edge découpe parfois autrement : on répartit les jetons sur la plage parlée
@@ -621,6 +631,10 @@ class Animator:
                 cx += 14 * k * math.sin(t * 61); cy += 11 * k * math.cos(t * 53); z = max(z, 1.03)
         cw, ch = W / z, H / z
         x0 = min(max(cx - cw / 2, 0), W - cw); y0 = min(max(cy - ch / 2, 0), H - ch)
+        if rigs and sc["camera"] != "clip":  # ne jamais couper le haut des têtes
+            tops = [self.P(*r["head"])[1] - r["r"] * self.kx * 1.2 for r in rigs.values() if isinstance(r, dict) and "head" in r]
+            if tops:
+                y0 = max(0.0, min(y0, min(tops)))
         frame = cv2.warpAffine(frame, np.array([[z, 0, -x0 * z], [0, z, -y0 * z]], np.float32), (W, H),
                                flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         for s in ev["scenes"][1:]:

@@ -188,16 +188,58 @@ STYLE = ("3D animated feature film still, Pixar Disney style, vertical 9:16 comp
          "highly detailed, no text, no letters, no logo, no watermark")
 
 
+_CF: dict = {}
+
+
+def _cf_creds():
+    """Identifiants nettoyés (espaces, retours à la ligne) ; détecte une inversion compte/jeton."""
+    if "acc" in _CF:
+        return _CF["acc"], _CF["tok"]
+    acc = re.sub(r"\s", "", os.getenv("CF_ACCOUNT_ID", ""))
+    tok = re.sub(r"\s", "", os.getenv("CF_API_TOKEN", "")).removeprefix("Bearer")
+    hexid = lambda v: bool(re.fullmatch(r"[0-9a-f]{32}", v))
+    if hexid(tok) and not hexid(acc):
+        acc, tok = tok, acc
+        log("cloudflare", True, "compte et jeton étaient inversés : corrigé")
+    diag = {"compte_format_ok": hexid(acc), "longueur_jeton": len(tok)}
+    try:
+        v = requests.get("https://api.cloudflare.com/client/v4/user/tokens/verify",
+                         headers={"Authorization": f"Bearer {tok}"}, timeout=20).json()
+        diag["jeton"] = (v.get("result") or {}).get("status") or str(v.get("errors"))[:120]
+    except Exception as e:
+        diag["jeton"] = f"vérification impossible : {e}"
+    REPORT["cloudflare"] = diag
+    _CF.update(acc=acc, tok=tok)
+    return acc, tok
+
+
+def _cf_accounts(tok):
+    try:
+        r = requests.get("https://api.cloudflare.com/client/v4/accounts", headers={"Authorization": f"Bearer {tok}"}, timeout=20)
+        return [a["id"] for a in r.json().get("result") or []]
+    except Exception:
+        return []
+
+
 def _cloudflare(prompt, dest, seed) -> bool:
     """FLUX.1 schnell sur Cloudflare Workers AI (offre gratuite quotidienne). Image carrée → recadrée en 9:16."""
-    acc, tok = os.getenv("CF_ACCOUNT_ID", ""), os.getenv("CF_API_TOKEN", "")
+    acc, tok = _cf_creds()
     if not (acc and tok):
         return False
     try:
-        r = requests.post(f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/@cf/black-forest-labs/flux-1-schnell",
-                          headers={"Authorization": f"Bearer {tok}"}, timeout=120,
-                          json={"prompt": prompt.replace("vertical 9:16 composition", "characters close together in the center of the frame"),
-                                "steps": 8, "seed": seed})
+        body = {"prompt": prompt.replace("vertical 9:16 composition", "characters close together in the center of the frame"),
+                "steps": 8, "seed": seed}
+        hdr = {"Authorization": f"Bearer {tok}"}
+        url = "https://api.cloudflare.com/client/v4/accounts/{}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+        r = requests.post(url.format(acc), headers=hdr, timeout=120, json=body)
+        if r.status_code in (401, 403):  # identifiant de compte inversé ou erroné : on le retrouve avec le jeton
+            for a in _cf_accounts(tok):
+                if a != acc:
+                    r = requests.post(url.format(a), headers=hdr, timeout=120, json=body)
+                    if r.status_code == 200:
+                        _CF["acc"] = a
+                        log("cloudflare", True, "identifiant de compte corrigé automatiquement")
+                        break
         img = r.json().get("result", {}).get("image") if r.status_code == 200 else None
         if not img:
             log("image cloudflare", False, f"HTTP {r.status_code} {r.text[:150]}")
