@@ -63,5 +63,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-11-30",
+    "title": "C'est un vol manifeste !",
+    "topic": "L'arbitrage controversé en Ligue 1",
+    "mode": "dessin_anime",
+    "engine": "auto+2ia",
+    "duration": 22.1,
+    "video": "auto_c_est_un_vol_manifeste.mp4",
+    "caption": "Votre équipe s'est fait voler ce week-end ou quoi ? 😭⚽\n\n#pourtoi #football #ligue1 #arbitre #humour",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true
   }
 ]
