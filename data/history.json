@@ -154,5 +154,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-11-30",
+    "title": "LE TIRAGE DE LA COUPE !",
+    "topic": "Coupe de France de football : le tirage au sort des 32es de finale",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 18.7,
+    "video": "le_tirage_de_la_coupe.mp4",
+    "caption": "Momo a encore voulu faire le malin pour le tirage... Vous auriez parié sur qui ? 🏆⚽\n\n#pourtoi #coupefrance #football #humour #rigolo",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
