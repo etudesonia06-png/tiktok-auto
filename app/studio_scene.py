@@ -292,19 +292,19 @@ def stripes_material():
     nz.inputs["Roughness"].default_value = 0.65
     L(tc.outputs["Object"], nz.inputs["Vector"])
     rm = nt.nodes.new("ShaderNodeValToRGB")
-    rm.color_ramp.elements[0].position = 0.42; rm.color_ramp.elements[1].position = 0.52
+    rm.color_ramp.elements[0].position = 0.5; rm.color_ramp.elements[1].position = 0.57
     L(nz.outputs["Fac"], rm.inputs[0])
     mud_col = nt.nodes.new("ShaderNodeMix"); mud_col.data_type = "RGBA"
     fine = nt.nodes.new("ShaderNodeTexNoise"); fine.inputs["Scale"].default_value = 9; fine.inputs["Detail"].default_value = 8
     L(tc.outputs["Object"], fine.inputs["Vector"])
     L(fine.outputs["Fac"], mud_col.inputs[0])
-    mud_col.inputs[6].default_value = (0.10, 0.055, 0.025, 1)
-    mud_col.inputs[7].default_value = (0.20, 0.12, 0.055, 1)
+    mud_col.inputs[6].default_value = (0.06, 0.032, 0.014, 1)
+    mud_col.inputs[7].default_value = (0.13, 0.075, 0.035, 1)
     ground = nt.nodes.new("ShaderNodeMix"); ground.data_type = "RGBA"
     L(rm.outputs["Color"], ground.inputs[0]); L(grass.outputs[2], ground.inputs[6]); L(mud_col.outputs[2], ground.inputs[7])
     # flaques : creux du bruit → brun très sombre et miroir
     pud = nt.nodes.new("ShaderNodeValToRGB")
-    pud.color_ramp.elements[0].position = 0.6; pud.color_ramp.elements[1].position = 0.64
+    pud.color_ramp.elements[0].position = 0.66; pud.color_ramp.elements[1].position = 0.69
     L(nz.outputs["Fac"], pud.inputs[0])
     col = nt.nodes.new("ShaderNodeMix"); col.data_type = "RGBA"
     L(pud.outputs["Color"], col.inputs[0]); L(ground.outputs[2], col.inputs[6])
@@ -701,6 +701,14 @@ def camera(actors):
     cd.dof.focus_object = tgt
     xs = {a["id"]: a["x"] for a in actors.values()}
     hs = {a["id"]: a["scale"] for a in actors.values()}
+    fcz = {}
+    for a in actors.values():
+        ad = a["body"].animation_data
+        fcz[a["id"]] = ad.action.fcurves.find("location", index=2) if ad and ad.action else None
+
+    def body_z(who, F):
+        fc = fcz.get(who)
+        return fc.evaluate(F) * hs.get(who, 1.0) if fc else 0.0
     for sh in SPEC["shots"]:
         f0, f1, kind, who = sh["start"], sh["end"], sh["type"], sh.get("subject")
         x = xs.get(who, 0.0)
@@ -730,8 +738,9 @@ def camera(actors):
                     d = 1 - (f - a) / max(1, b - a)
                     hx += 0.05 * d * math.sin(f * 2.1); hy += 0.04 * d * math.cos(f * 2.7)
             F = f + 1
-            key(cam, "location", 0, c[0] + hx, F); key(cam, "location", 1, c[1], F); key(cam, "location", 2, c[2] + hy, F)
-            key(tgt, "location", 0, tg[0], F); key(tgt, "location", 1, tg[1], F); key(tgt, "location", 2, tg[2], F)
+            bz = body_z(who, F) if kind != "large" else 0.0  # la caméra suit les sauts du personnage cadré
+            key(cam, "location", 0, c[0] + hx, F); key(cam, "location", 1, c[1], F); key(cam, "location", 2, c[2] + hy + bz * 0.8, F)
+            key(tgt, "location", 0, tg[0], F); key(tgt, "location", 1, tg[1], F); key(tgt, "location", 2, tg[2] + bz * 0.9, F)
             cd.lens = lens; cd.keyframe_insert("lens", frame=F)
             cd.dof.aperture_fstop = fs; cd.dof.keyframe_insert("aperture_fstop", frame=F)
     for o in (cam, tgt, cd):
