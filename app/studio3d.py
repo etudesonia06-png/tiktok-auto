@@ -149,7 +149,7 @@ def validate(s):
     return s
 
 
-KEYWORDS = [(r"\bsaut|\bsaute", "saute"), (r"\btomb|\bchute|\bglisse", "tombe"), (r"\bdans", "danse"),
+KEYWORDS = [(r"\bsaut|\bsaute", "saute"), (r"\btomb|\bchute|\bglisse", "tombe"), (r"\bdans[eé]", "danse"),
             (r"\bregard|\bl[àa]-bas|\bvoil[àa]", "pointe"), (r"\bapplaud|\bbravo", "applaudit"),
             (r"\bpleur|\bsnif", "pleure"), (r"\bcour[sr]|\bfonce", "court"), (r"\bévanou|\bmalaise", "evanouit"),
             (r"\bbut+\b|\bgaga+l|\bvictoire|\bchampion", "celebre"), (r"\bboue|\bsale", "haussement")]
