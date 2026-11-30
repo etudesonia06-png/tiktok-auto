@@ -128,5 +128,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-11-30",
+    "title": "Le meilleur joueur du match !",
+    "topic": "Un chien envahit le terrain pendant le match",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 19.0,
+    "video": "le_meilleur_joueur_du_match.mp4",
+    "caption": "Est-ce qu'on doit le recruter au mercato d'hiver ? 🐶⚽ Dis-le-nous en commentaire !\n\n#__pourtoi #_humour #_football #_animaux",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
