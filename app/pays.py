@@ -246,7 +246,7 @@ def build_timeline(ep, epdir, work):
     voice = []
     for sc in ep["scenes"]:
         s0 = t
-        if s0 > 0:
+        if s0 > 0 and len(ev["scenes"]) % 2 == 1:  # un « whoosh » une coupe sur deux (montage rapide)
             ev["sfx"].append((t - 0.12, "whoosh", None))
         for it in sc["items"]:
             k = it[0]
@@ -303,15 +303,42 @@ def build_timeline(ep, epdir, work):
     return ev, voice
 
 
+VIS = [("eau", .7, .74), ("ou", .62, .7), ("au", .75, .76), ("on", .6, .78), ("an", .9, .95), ("oi", .8, .85),
+       ("ai", .6, 1.12), ("ei", .55, 1.12), ("in", .5, 1.1), ("o", .72, .76), ("u", .5, .7), ("y", .5, 1.1),
+       ("i", .48, 1.15), ("é", .6, 1.12), ("è", .66, 1.08), ("ê", .66, 1.08), ("e", .5, 1.0), ("a", 1.0, 1.0),
+       ("à", 1.0, 1.0), ("â", 1.0, 1.0), ("m", .06, .96), ("b", .06, .96), ("p", .06, .96),
+       ("f", .25, 1.02), ("v", .25, 1.02), ("w", .5, .75), ("l", .55, 1.0), ("ch", .45, .82), ("j", .45, .85)]
+
+
+def visemes(word):
+    """Suite (ouverture, largeur) de la bouche pour un mot français (règles simples graphème → visème)."""
+    w = re.sub(r"[^a-zàâäéèêëîïôöùûüç]", "", word.lower())
+    w = re.sub(r"(e|es|ent|s|t|d|x)$", lambda m: "" if len(w) > 3 else m.group(0), w) or w
+    out, i = [], 0
+    while i < len(w):
+        for g, o, wd in VIS:
+            if w.startswith(g, i):
+                out.append((o, wd)); i += len(g); break
+        else:
+            out.append((.45, 1.0)); i += 1
+    return out or [(.5, 1.0)]
+
+
+def clean_voice(a):
+    """Voix plus claire : coupe les graves parasites, léger relief vers 3 kHz, niveau constant."""
+    b, a_ = signal.butter(2, 80, "highpass", fs=SR); a = signal.lfilter(b, a_, a)
+    b, a_ = signal.iirpeak(3200, 1.2, SR); a = a + 0.25 * signal.lfilter(b, a_, a)
+    rms = np.sqrt(np.mean(a[np.abs(a) > 0.01] ** 2)) if np.any(np.abs(a) > 0.01) else 0.1
+    return np.tanh(a * (0.12 / (rms + 1e-6)) * 1.3) / 1.3
+
+
 def build_audio(ev, voice, dest):
     total = ev["total"]; n = int((total + 0.5) * SR); nf = int(total * FPS) + 3
     vtrack = np.zeros(n)
     envs = {}
+    voice = [(w, s_, clean_voice(a)) for w, s_, a in voice]  # chaque réplique nettoyée et au même niveau
     for who, start, a in voice:
         s = int(start * SR); e = min(n, s + len(a)); vtrack[s:e] += a[:e - s]
-    # niveau des voix homogène (chaque réplique normalisée en RMS)
-    for who, start, a in voice:
-        pass
     # enveloppes bouche par personnage, calculées sur l'audio réel
     ids = list(ev.get("char_ids") or ["fr", "dz"])
     for who in {w for w, _, _ in voice} | set(ids):
@@ -340,7 +367,21 @@ def build_audio(ev, voice, dest):
         p = np.percentile(e[e > 1e-4], 92) if np.any(e > 1e-4) else 1
         e = np.clip(e / p, 0, 1)
         e[e < 0.12] = 0
-        envs[who] = np.convolve(e, [0.2, 0.6, 0.2], "same")
+        envs[who] = e
+    # forme de la bouche selon les lettres prononcées (visèmes), calée sur l'horodatage des mots
+    widths = {who: np.ones(nf) for who in envs}
+    for ln in ev["lines"]:
+        who = ln["who"]
+        for s_, e_, w_ in ln["words"]:
+            vs = visemes(w_); f0, f1 = int(s_ * FPS), max(int(s_ * FPS) + 1, int(e_ * FPS))
+            for f in range(f0, min(f1, nf)):
+                o, wd = vs[min(len(vs) - 1, int((f - f0) / max(1, f1 - f0) * len(vs)))]
+                envs[who][f] *= 0.35 + 0.9 * o
+                widths[who][f] = wd
+    for who in envs:
+        envs[who] = np.clip(np.convolve(envs[who], [0.25, 0.5, 0.25], "same"), 0, 1)
+        widths[who] = np.convolve(widths[who], [0.25, 0.5, 0.25], "same")
+    ev["mouth_w"] = widths
     fx = np.zeros(n)
     for t, k, _ in ev["sfx"]:
         if k == "tvcrowd":
@@ -373,6 +414,7 @@ class Animator:
         self.ep, self.ev, self.envs = ep, ev, envs
         iw, ih = ep.get("image_size", [941, 1672])
         self.kx, self.ky = W / iw, H / ih
+        self.kk = {k: (W / v[0], H / v[1]) for k, v in ep.get("image_sizes", {}).items()}
         self.base = {}
         for k, f in ep["images"].items():
             im = Image.open(epdir / f).convert("RGB").resize((W, H), Image.LANCZOS)
@@ -427,8 +469,8 @@ class Animator:
         c, s = math.cos(ang), math.sin(ang)
         DX[sy, sx] += w * (c * gx - s * gy - gx + tx); DY[sy, sx] += w * (s * gx + c * gy - gy + ty)
 
-    def jaw(self, DX, DY, rig, o):
-        if o <= 0.01:
+    def jaw(self, DX, DY, rig, o, wk=1.0):
+        if o <= 0.01 and abs(wk - 1) < 0.02:
             return
         mx, _ = self.P(*rig["m"]); lip = rig["lip"] * self.ky; chin = rig["chin"] * self.ky; mw = rig["mw"] * self.kx
         span = chin - lip; J = o * rig.get("jk", 0.24) * span
@@ -440,7 +482,7 @@ class Animator:
                      np.where(gy < chin, 1, np.clip(1 - (gy - chin) / (0.9 * span), 0, 1))))
         p = p * p * (3 - 2 * p)
         DY[sy, sx] += J * wx * p
-        DX[sy, sx] += -(gx - mx) * 0.06 * o * wx * p
+        DX[sy, sx] += -(gx - mx) * (0.06 * o + (1 - wk) * 0.45 * min(1, o * 3)) * wx * p
 
     def blink(self, MY, rig, b):
         if b <= 0.01:
@@ -547,6 +589,7 @@ class Animator:
         t = fi / FPS
         sc = next((s for s in ev["scenes"] if s["t0"] <= t < s["t1"]), ev["scenes"][-1])
         st = t - sc["t0"]; rigs = ep["rigs"][sc["img"]]
+        self.kx, self.ky = self.kk.get(sc["img"], (self.kx, self.ky))
         ln = next((l for l in ev["lines"] if l["t0"] <= t < l["t1"]), None)
         speaker = ln["who"] if ln else None
         laughing = any(a <= t < b for a, b in ev["laughs"])
@@ -572,7 +615,9 @@ class Animator:
                 if laughing:
                     ang += math.radians(2.0 * math.sin(2 * math.pi * 1.1 * t + ph))
             self.head(DX, DY, rig, ang, tx, ty)
-            self.jaw(DX, DY, rig, e if (cid == speaker or laughing) else 0.0)
+            mw_ = self.ev.get("mouth_w", {}).get(cid)
+            wk = float(mw_[fi]) if (mw_ is not None and fi < len(mw_) and cid == speaker) else 1.0
+            self.jaw(DX, DY, rig, e if (cid == speaker or laughing) else 0.0, wk)
         for cid, x, y, r in rigs.get("hands", []):
             amp = 1.0 if speaker == cid else 0.25; k_ = 1 if x > 300 else -1
             self.gshift(DX, DY, *self.P(x, y), r * self.kx * 0.55,
@@ -619,6 +664,8 @@ class Animator:
             z = 1.14 + 0.03 * st; cx = W / 2 + 70 * math.sin(st * 0.9 - 0.8); cy = H / 2 - 40
         if sc["camera"] == "clip":
             z = 1.0 + 0.015 * st
+        if sc["camera"] == "slowpush":
+            z = max(z, 1.02 + 0.04 * st)
         if sc["camera"] == "slowzoom":
             z = 1.0 + 0.05 * st
         if sc["camera"] == "walk":

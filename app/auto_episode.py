@@ -48,25 +48,30 @@ VOICES = {
 }
 
 # --------------------------------------------------------------------------- scénario
-PROMPT = """Tu es le meilleur scénariste de sketchs TikTok francophones en dessin animé 3D (style film Pixar).
-Compte : {account}. Public : France, 16-35 ans, fan d'humour football, de rivalités amicales entre pays
-(France, Algérie, Maroc, Tunisie, Sénégal…) et de sujets du moment.
+PROMPT = """Tu es un auteur de sketchs comiques TikTok francophones qui cumulent des millions de vues, et réalisateur
+de courts métrages d'animation 3D façon Pixar. Compte : {account}. Public : France, 16-35 ans, fan d'humour football,
+de rivalités amicales entre pays (France, Algérie, Maroc, Tunisie, Sénégal…) et des sujets du moment.
 
-Choisis LE sujet du jour au plus fort potentiel de vues parmi les tendances ci-dessous (ou une situation
-universelle drôle si rien ne s'y prête) et écris un sketch ORIGINAL de 20 à 30 secondes.
-Règles :
-- 2 personnages principaux (personnages fictifs : pays personnifiés, supporters, mascottes, famille…), jamais de vraie
-  personne imitée, aucun logo officiel, aucune marque, rien de choquant, politique ou méchant : humour fraternel.
-- Scène 1 = accroche visuelle et sonore immédiate (action spectaculaire ou phrase choc dès la 1re seconde).
-- 6 à 8 scènes très courtes qui s'enchaînent vite, une réaction drôle toutes les 3-4 secondes.
-- Répliques en français parlé naturel, 3 à 12 mots chacune, 45 à 70 mots au total.
-- Dernière scène = chute vraiment drôle et inattendue (retournement), puis rien d'autre.
-- Exactement 2 scènes "action" (la 1re et la dernière de préférence) : mouvement fort du corps entier
-  (sauter, tomber, danser, courir, se cacher, s'évanouir, célébrer…). Les autres sont "talk".
-- "motion" : description EN ANGLAIS, simple et physique, du mouvement des 2 personnages pendant ~4 s
-  (ex: "the man on the left jumps with joy raising both arms, the man on the right facepalms, camera slowly pushes in").
-- "look" : description visuelle EN ANGLAIS précise et constante (âge, cheveux, tenue aux couleurs, accessoires).
-- "setting" : décor EN ANGLAIS (lieu, lumière, ambiance), sans texte ni écriture.
+ÉTAPE 1 : parmi les tendances ci-dessous, repère les 3 sujets au plus fort potentiel de vues aujourd'hui
+(actualité très partagée, émotion forte, débat léger). Pour chacun, imagine une idée de sketch.
+ÉTAPE 2 : garde l'idée la PLUS DRÔLE (retournement inattendu, absurde, auto-dérision, situation que tout le monde vit)
+et écris-la. Ne mets que le sketch final dans le JSON.
+
+Règles du sketch (20 à 30 secondes, 9 à 11 plans de 2 à 4 s chacun) :
+- 2 personnages FICTIFS très faciles à distinguer : âge, corpulence, coiffure, couleur de tenue et voix TOUT opposés
+  (ex. grand mince jeune en bleu / petit rond moustachu âgé en vert). Jamais de vraie personne, aucun logo, aucune marque.
+- Plan 1 (action) : accroche visuelle ET phrase choc dans la 1re seconde, qui donne envie de voir la suite.
+- Toutes les 3-4 s : une relance (réplique qui claque, réaction exagérée, quiproquo).
+- Au moins 2 plans "reaction" (sans réplique, 1 s) : visage qui se décompose, regard caméra, fou rire, choc.
+- Dernier plan (action, décor "end") : chute vraiment drôle et inattendue, que personne ne voit venir.
+- Répliques : français parlé naturel et percutant, 2 à 10 mots, 45 à 65 mots au total, humour fraternel jamais méchant,
+  rien de politique, choquant ou vulgaire.
+- "shot" : "wide" (les deux, plan large), "close_a" (gros plan du personnage a), "close_b" (gros plan de b), "end" (décor final, les deux).
+  Alterne les plans : jamais deux fois de suite le même.
+- "motion" (EN ANGLAIS, pour les plans action et reaction) : mouvement physique précis et visible pendant 3 s,
+  corps, bras, tête et visage (ex: "the tall young man jumps and throws both arms in the air screaming, the short old man drops his tea cup, fast camera push in").
+- "look" (EN ANGLAIS) : description précise et constante, 25 mots max, avec la couleur dominante de la tenue.
+- "setting" / "setting_end" (EN ANGLAIS) : décor précis et lumineux, sans texte.
 Sujets déjà traités récemment (à éviter) : {recent}
 Ce qui marche le mieux sur le compte : {insights}
 Tendances et actualités du jour :
@@ -74,18 +79,19 @@ Tendances et actualités du jour :
 
 Réponds UNIQUEMENT avec ce JSON :
 {{
- "topic": "sujet choisi", "why": "pourquoi ce sujet peut faire beaucoup de vues (1 phrase)",
+ "candidates": ["sujet 1", "sujet 2", "sujet 3"],
+ "topic": "sujet retenu", "why": "pourquoi il peut faire beaucoup de vues (1 phrase)",
  "title": "titre court (max 6 mots)",
- "hook": "texte choc affiché pendant la 1re seconde (max 5 mots, MAJUSCULES)",
+ "hook": "texte choc à l'écran pendant la 1re seconde (max 5 mots, MAJUSCULES)",
  "characters": [
-   {{"id": "a", "name": "NOM COURT", "voice": "homme|femme|enfant|vieux", "color": "#hex", "look": "..."}},
-   {{"id": "b", "name": "NOM COURT", "voice": "homme|femme|enfant|vieux", "color": "#hex", "look": "..."}}
+   {{"id": "a", "name": "PRÉNOM", "voice": "homme|femme|enfant|vieux", "color": "#hex", "look": "..."}},
+   {{"id": "b", "name": "PRÉNOM", "voice": "homme|femme|enfant|vieux", "color": "#hex", "look": "..."}}
  ],
- "setting": "décor principal",
- "setting_end": "décor de la chute (peut être identique)",
+ "setting": "décor principal", "setting_end": "décor de la chute",
  "scenes": [
-   {{"type": "action|talk", "where": "main|end", "speaker": "a|b", "line": "réplique", "motion": "...",
-     "onscreen": "1 à 4 mots en gros (optionnel)", "reaction": "aucune|rire|choc|tremble"}}
+   {{"type": "action|talk|reaction", "shot": "wide|close_a|close_b|end", "speaker": "a|b",
+     "line": "réplique (vide pour reaction)", "motion": "...", "onscreen": "1 à 3 mots en gros (optionnel)",
+     "reaction": "aucune|rire|choc|tremble"}}
  ],
  "description": "description TikTok avec une question qui fait commenter + 1 ou 2 émojis",
  "hashtags": ["#pourtoi", "4 autres hashtags français pertinents"],
@@ -93,9 +99,12 @@ Réponds UNIQUEMENT avec ce JSON :
 }}"""
 
 
-def _gemini(parts, temperature=0.95):
+SCRIPT_MODELS = [m.strip() for m in os.getenv("GEMINI_SCRIPT_MODELS", "gemini-pro-latest,gemini-2.5-pro").split(",") if m.strip()]
+
+
+def _gemini(parts, temperature=0.95, models=None):
     last = None
-    for model in config.GEMINI_MODELS:
+    for model in (models or []) + config.GEMINI_MODELS:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         for attempt in range(2):
             try:
@@ -103,8 +112,11 @@ def _gemini(parts, temperature=0.95):
                     "contents": [{"parts": parts}],
                     "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}})
                 if r.status_code != 200:
+                    if r.status_code == 404:
+                        break  # modèle inexistant : suivant
                     raise RuntimeError(f"HTTP {r.status_code} {r.text[:200]}")
-                txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                txt = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"] if not p.get("thought"))
+                REPORT.setdefault("modeles_gemini", []).append(model)
                 return json.loads(re.sub(r"^```(json)?|```$", "", txt.strip(), flags=re.M))
             except Exception as e:
                 last = f"{model}: {e}"
@@ -113,7 +125,7 @@ def _gemini(parts, temperature=0.95):
 
 
 def demo_script():
-    return {
+    return validate({
         "topic": "Le tirage de la Coupe", "why": "démo hors ligne", "title": "Le tirage de la Coupe",
         "hook": "IL A TIRÉ QUI ?!",
         "characters": [
@@ -124,19 +136,20 @@ def demo_script():
         "setting": "cozy living room with a big TV showing a football draw, evening lamp light",
         "setting_end": "cozy living room with a big TV, evening lamp light",
         "scenes": [
-            {"type": "action", "where": "main", "speaker": "a", "line": "Non non non… pas EUX !",
+            {"type": "action", "shot": "wide", "speaker": "a", "line": "Non non non… pas EUX !",
              "motion": "the young man on the left jumps off the sofa grabbing his head in shock, the old man on the right spills his popcorn, camera shakes",
              "reaction": "choc"},
-            {"type": "talk", "where": "main", "speaker": "b", "line": "Calme-toi, c'est juste un tirage au sort.", "reaction": "aucune"},
-            {"type": "talk", "where": "main", "speaker": "a", "line": "Juste un tirage ? On joue contre les champions !", "onscreen": "LES CHAMPIONS 😱"},
-            {"type": "talk", "where": "main", "speaker": "b", "line": "Et alors ? Moi j'ai déjà battu ces champions.", "reaction": "aucune"},
-            {"type": "talk", "where": "main", "speaker": "a", "line": "Toi ? Quand ça ?!", "reaction": "choc"},
-            {"type": "action", "where": "end", "speaker": "b", "line": "À la console. En mode facile.",
-             "motion": "the old man on the right proudly shows a video game controller and dances, the young man on the left falls back on the sofa laughing, camera pulls back",
-             "onscreen": "EN MODE FACILE 🎮", "reaction": "rire"}],
+            {"type": "talk", "shot": "close_b", "speaker": "b", "line": "Calme-toi, c'est juste un tirage."},
+            {"type": "talk", "shot": "close_a", "speaker": "a", "line": "On joue contre les champions !", "onscreen": "LES CHAMPIONS"},
+            {"type": "reaction", "shot": "close_b", "speaker": "b", "line": "", "motion": "the old man slowly raises one eyebrow and smirks"},
+            {"type": "talk", "shot": "wide", "speaker": "b", "line": "Moi, je les ai déjà battus."},
+            {"type": "talk", "shot": "close_a", "speaker": "a", "line": "Toi ? Quand ça ?!", "reaction": "choc"},
+            {"type": "action", "shot": "end", "speaker": "b", "line": "À la console. En mode facile.",
+             "motion": "the old man proudly shows a video game controller and dances, the young man falls back laughing, camera pulls back",
+             "onscreen": "EN MODE FACILE", "reaction": "rire"}],
         "description": "Il a vraiment battu les champions 😂 Et toi, ton équipe a tiré qui ? 👇",
         "hashtags": ["#pourtoi", "#football", "#humour", "#coupedefrance", "#dessinanime"],
-        "best_time": "19:30"}
+        "best_time": "19:30"})
 
 
 def write_script(cands, history, insights) -> dict:
@@ -149,7 +162,7 @@ def write_script(cands, history, insights) -> dict:
                            cands=lines)
     for attempt in range(3):
         try:
-            s = _gemini([{"text": prompt}])
+            s = _gemini([{"text": prompt}], models=SCRIPT_MODELS)
             s = validate(s)
             log("scénario", True, f"{s['title']} — {s.get('why', '')}")
             return s
@@ -165,14 +178,21 @@ def validate(s):
     for i, c in enumerate(ch):
         c["id"] = "ab"[i]
     ids = {"a", "b"}
-    sc = [x for x in s.get("scenes", []) if str(x.get("line", "")).strip()]
-    if len(sc) < 4:
-        raise ValueError("scénario trop court")
-    for x in sc:
+    sc = []
+    for x in s.get("scenes", []):
+        x["type"] = x.get("type") if x.get("type") in ("action", "talk", "reaction") else "talk"
+        x["line"] = str(x.get("line") or "").strip()
+        if x["type"] != "reaction" and not x["line"]:
+            continue
         x["speaker"] = x.get("speaker") if x.get("speaker") in ids else "a"
-        x["type"] = "action" if x.get("type") == "action" and x.get("motion") else "talk"
-        x["where"] = "end" if x.get("where") == "end" else "main"
-    s["characters"], s["scenes"] = ch, sc[:9]
+        x["shot"] = x.get("shot") if x.get("shot") in ("wide", "close_a", "close_b", "end") else (
+            "end" if x.get("where") == "end" else "wide")
+        if x["type"] in ("action", "reaction") and not x.get("motion"):
+            x["motion"] = "both characters react with big exaggerated expressions and lively gestures"
+        sc.append(x)
+    if sum(1 for x in sc if x["line"]) < 4:
+        raise ValueError("scénario trop court")
+    s["characters"], s["scenes"] = ch, sc[:12]
     tags = [t if t.startswith("#") else "#" + t for t in s.get("hashtags", [])][:5]
     s["hashtags"] = tags or ["#pourtoi"]
     s.setdefault("best_time", "19:30")
@@ -181,11 +201,13 @@ def validate(s):
 
 
 # --------------------------------------------------------------------------- images
-STYLE = ("3D animated feature film still, Pixar Disney style, vertical 9:16 composition, "
-         "exactly two cartoon characters standing side by side facing the camera, visible from head to knees, "
-         "character on the LEFT: {a}. character on the RIGHT: {b}. Setting: {setting}. "
-         "big expressive eyes, mouths closed, clear faces, soft cinematic lighting, vibrant colors, "
-         "highly detailed, no text, no letters, no logo, no watermark")
+QUALITY = ("masterpiece 3D animated feature film still, Pixar Disney DreamWorks style, octane render, subsurface skin, "
+           "ultra sharp focus, crisp details, expressive big eyes, appealing stylized proportions, cinematic rim lighting, "
+           "vibrant colors, no text, no letters, no logo, no watermark")
+STYLE = ("{q}. Two very different cartoon characters side by side facing the camera, medium shot from head to knees, "
+         "LEFT: {a}. RIGHT: {b}. Setting: {setting}. Both mouths closed, clear well-lit faces.")
+CLOSE = ("{q}. Close-up portrait from chest up of one cartoon character: {look}. Looking at the camera, "
+         "mouth closed, face well lit and centered in the upper half. Background: {setting}, softly blurred.")
 
 
 _CF: dict = {}
@@ -253,9 +275,18 @@ def _cloudflare(prompt, dest, seed) -> bool:
         return False
 
 
+def _sharpen(dest: Path):
+    from PIL import ImageFilter
+    im = Image.open(dest).convert("RGB")
+    im.filter(ImageFilter.UnsharpMask(1.6, 70, 2)).save(dest, quality=95)
+
+
 def gen_image(prompt: str, dest: Path, seed: int, w=768, h=1344) -> bool:
     if _cloudflare(prompt, dest, seed):
+        _sharpen(dest)
+        REPORT.setdefault("images_source", []).append("cloudflare")
         return True
+    REPORT.setdefault("images_source", []).append("pollinations")
     key = os.getenv("POLLINATIONS_API_KEY", "")
     q = urllib.parse.quote(prompt[:1500])
     urls = []
@@ -328,22 +359,24 @@ def _faces_gemini(path: Path, w, h):
     return out
 
 
-def rig_image(path: Path) -> dict | None:
-    """Rig {a: {...}, b: {...}} au format pays.py, à partir des 2 visages les plus gros (gauche = a)."""
+def rig_image(path: Path, ids=("a", "b")) -> dict | None:
+    """Rig {a: {...}, b: {...}} au format pays.py, à partir des visages les plus gros (gauche = a).
+    Pour un gros plan, ids=("a",) : un seul visage attendu."""
     import cv2
     img = cv2.imread(str(path))
     h, w = img.shape[:2]
     faces = _faces_yunet(img)
     src = "yunet"
-    if len(faces) < 2:
+    n = len(ids)
+    if len(faces) < n:
         faces, src = _faces_gemini(path, w, h), "gemini"
-    faces = sorted(faces, key=lambda f: -f["box"][2] * f["box"][3])[:2]
-    if len(faces) < 2:
+    faces = sorted(faces, key=lambda f: -f["box"][2] * f["box"][3])[:n]
+    if len(faces) < n:
         log(f"visages {path.name}", False, f"{len(faces)} visage(s) trouvé(s)")
         return None
     faces.sort(key=lambda f: f["box"][0])
     rig = {}
-    for cid, f in zip("ab", faces):
+    for cid, f in zip(ids, faces):
         x, y, fw, fh = f["box"]
         mx, my = f["mouth"]
         mw = max(f["mw"] * 1.15, fw * 0.12)
@@ -368,30 +401,35 @@ def animate_clip(image: Path, motion: str, dest: Path, seconds=4.0) -> bool:
     except Exception as e:
         log("clip", False, f"gradio_client absent : {e}")
         return False
-    tok = os.getenv("HF_TOKEN") or None
+    toks = [t for t in (os.getenv("HF_TOKEN") or None, None) if t is not None] + [None]
+    if REPORT.get("hf_token_epuise"):
+        toks = [None]
     prompt = (f"3D Pixar style animation, {motion}, natural expressive body movement, arms and legs moving, "
               "lively facial expressions, smooth motion, consistent characters, cinematic")
     last = ""
-    for space in SPACES:
-        try:
+    for ti, tok in enumerate(dict.fromkeys(toks)):
+        for space in SPACES:
             try:
-                cl = Client(space, hf_token=tok, verbose=False)
-            except TypeError:
-                cl = Client(space, token=tok, verbose=False)
-            job = cl.submit(input_image=handle_file(str(image)), prompt=prompt, steps=6, negative_prompt=NEG,
-                            duration_seconds=seconds, guidance_scale=1, guidance_scale_2=1, seed=random.randint(1, 99999),
-                            randomize_seed=False, api_name="/generate_video")
-            res = job.result(timeout=420)
-            vp = res[0] if isinstance(res, (list, tuple)) else res
-            if isinstance(vp, dict):
-                vp = vp.get("video") or vp.get("path")
-            dest.write_bytes(Path(vp).read_bytes())
-            log(f"clip {dest.name}", True, space)
-            return True
-        except Exception as e:
-            last = f"{space}: {e}"
-            if "quota" in str(e).lower() or "runs limit" in str(e).lower():
-                break
+                try:
+                    cl = Client(space, hf_token=tok, verbose=False)
+                except TypeError:
+                    cl = Client(space, token=tok, verbose=False)
+                job = cl.submit(input_image=handle_file(str(image)), prompt=prompt, steps=6, negative_prompt=NEG,
+                                duration_seconds=seconds, guidance_scale=1, guidance_scale_2=1,
+                                seed=random.randint(1, 99999), randomize_seed=False, api_name="/generate_video")
+                res = job.result(timeout=420)
+                vp = res[0] if isinstance(res, (list, tuple)) else res
+                if isinstance(vp, dict):
+                    vp = vp.get("video") or vp.get("path")
+                dest.write_bytes(Path(vp).read_bytes())
+                log(f"clip {dest.name}", True, f"{space} ({'compte Hugging Face' if tok else 'quota anonyme'})")
+                return True
+            except Exception as e:
+                last = f"{space} ({'jeton' if tok else 'anonyme'}): {e}"
+                if "quota" in str(e).lower() or "limit" in str(e).lower():
+                    if tok:
+                        REPORT["hf_token_epuise"] = True
+                    break
     log(f"clip {dest.name}", False, last)
     return False
 
@@ -402,77 +440,96 @@ def noemoji(t: str) -> str:
 
 
 # --------------------------------------------------------------------------- épisode complet
+SHOT_IMG = {"wide": "W", "close_a": "CA", "close_b": "CB", "end": "E"}
+
+
 def build_episode(script: dict, epdir: Path) -> dict | None:
-    """Crée images + rigs + plans animés et renvoie un épisode au format pays.py (ou None)."""
+    """Crée les images (plan large, gros plans, décor final), les rigs et les plans animés, puis l'épisode pays.py."""
     epdir.mkdir(parents=True, exist_ok=True)
-    chars = script["characters"]
+    chars = {c["id"]: c for c in script["characters"]}
     seed = random.randint(1, 10 ** 6)
-    looks = {c["id"]: c["look"] for c in chars}
+    setting, setting_end = script.get("setting", ""), script.get("setting_end") or script.get("setting", "")
+    need = {SHOT_IMG[x["shot"]] for x in script["scenes"]} | {"W"}
+    plan = {"W": (STYLE.format(q=QUALITY, a=chars["a"]["look"], b=chars["b"]["look"], setting=setting), ("a", "b")),
+            "CA": (CLOSE.format(q=QUALITY, look=chars["a"]["look"], setting=setting), ("a",)),
+            "CB": (CLOSE.format(q=QUALITY, look=chars["b"]["look"], setting=setting), ("b",)),
+            "E": (STYLE.format(q=QUALITY, a=chars["a"]["look"], b=chars["b"]["look"], setting=setting_end), ("a", "b"))}
     imgs, rigs = {}, {}
-    for key, setting in (("A", script.get("setting")), ("B", script.get("setting_end") or script.get("setting"))):
-        if key == "B" and not any(s["where"] == "end" for s in script["scenes"]):
+    for key in ("W", "CA", "CB", "E"):
+        if key not in need:
             continue
+        prompt, ids = plan[key]
         p = epdir / f"{key}.jpg"
-        ok = False
-        for k in range(3):  # jusqu'à 3 essais pour obtenir 2 visages bien détectés
-            if gen_image(STYLE.format(a=looks["a"], b=looks["b"], setting=setting), p, seed + k):
-                rig = rig_image(p)
+        for k in range(3):  # jusqu'à 3 essais pour obtenir des visages bien détectés
+            if gen_image(prompt, p, seed + k * 7 + len(key)):
+                rig = rig_image(p, ids)
                 if rig:
                     imgs[key], rigs[key] = p.name, rig
-                    ok = True
                     break
-        log(f"image {key}", ok)
-    if "A" not in imgs:
+        log(f"image {key}", key in imgs)
+    if "W" not in imgs:
         return None
-    if "B" not in imgs:
-        imgs["B"], rigs["B"] = imgs["A"], rigs["A"]
-    size = Image.open(epdir / imgs["A"]).size
+    for key in ("CA", "CB", "E"):
+        if key not in imgs:  # secours : plan large
+            imgs[key], rigs[key] = imgs["W"], rigs["W"]
+    sizes = {k: list(Image.open(epdir / v).size) for k, v in imgs.items()}
     used = {"homme": 0, "femme": 0, "enfant": 0, "vieux": 0}
     characters = {}
-    for c in chars:
+    for cid in ("a", "b"):
+        c = chars[cid]
         kind = c.get("voice") if c.get("voice") in VOICES else "homme"
         v, rate, pitch = VOICES[kind][used[kind] % len(VOICES[kind])]
         used[kind] += 1
-        col = c.get("color", "#2d5feb").lstrip("#")
+        col = str(c.get("color", "#2d5feb")).lstrip("#")
         try:
             rgb = [int(col[i:i + 2], 16) for i in (0, 2, 4)]
         except Exception:
             rgb = [45, 95, 235]
-        characters[c["id"]] = {"name": c.get("name", c["id"]).upper()[:14], "voice": v, "rate": rate, "pitch": pitch,
-                               "color": rgb, "fallback_voice": "fr-FR-HenriNeural" if kind != "femme" else "fr-FR-DeniseNeural"}
-    # plans animés par l'IA (2 au maximum : quota gratuit)
-    max_clips = int(os.getenv("MAX_AI_CLIPS", "2"))
-    scenes, nclip = [], 0
+        characters[cid] = {"name": noemoji(c.get("name", cid)).upper()[:14], "voice": v, "rate": rate, "pitch": pitch,
+                           "color": rgb, "fallback_voice": "fr-FR-DeniseNeural" if kind == "femme" else "fr-FR-HenriNeural"}
+    # plans animés par l'IA : d'abord l'accroche et la chute, puis les réactions et actions
+    n = len(script["scenes"])
+    order = sorted(range(n), key=lambda i: (0 if i in (0, n - 1) else 1 if script["scenes"][i]["type"] != "talk" else 2, i))
+    max_clips = int(os.getenv("MAX_AI_CLIPS", "4"))
+    want = [i for i in order if script["scenes"][i]["type"] != "talk" or i in (0, n - 1)][:max_clips]
+    clips = {}
+    for i in want:
+        sc = script["scenes"][i]
+        img = SHOT_IMG[sc["shot"]]
+        cp = epdir / f"clip_{i}.mp4"
+        motion = sc.get("motion") or "the character talks with lively gestures and big facial expressions"
+        if animate_clip(epdir / imgs[img], motion, cp, 3.5):
+            clips[i] = cp.name
+    scenes = []
+    cams = ["punch", "speaker", "orbit", "speaker", "punch", "slowpush"]
     for i, sc in enumerate(script["scenes"]):
-        img = "B" if sc["where"] == "end" else "A"
+        img = SHOT_IMG[sc["shot"]]
         items = []
-        clip = None
-        if sc["type"] == "action" and nclip < max_clips:
-            cp = epdir / f"clip_{i}.mp4"
-            if animate_clip(epdir / imgs[img], sc["motion"], cp, float(os.getenv("CLIP_SECONDS", "4"))):
-                clip = cp.name
-            nclip += 1  # un essai consommé, réussi ou non
         if i == 0:
-            items += [["pop", 0.0, noemoji(script.get("hook", ""))[:28], 112, [255, 230, 40], 1120, [20, 20, 40, 230], 1.6],
+            items += [["pop", 0.0, noemoji(script.get("hook", ""))[:28], 112, [255, 230, 40], 1120, [20, 20, 40, 230], 1.7],
                       ["sfx", 0.0, "whoosh"], ["shake", 0.0, 0.6]]
         if sc.get("onscreen") and i > 0:
-            items.append(["pop", 0.15, noemoji(sc["onscreen"])[:30], 92, [255, 255, 255], 1130, [215, 30, 45, 240], 1.8])
-        opts = {}
-        if sc.get("reaction") in ("choc", "tremble"):
-            opts["shake"] = True
-        items.append(["line", sc["speaker"], noemoji(sc["line"]), opts])
-        if sc.get("reaction") == "rire":
-            items.append(["laugh", 0.9])
-        if i == len(script["scenes"]) - 1:
-            items += [["sfx", 0.0, "cheer"], ["wait", 0.8]]
-        camera = ["speaker", "punch", "speaker", "orbit", "speaker", "punch"][i % 6]
-        scenes.append({"id": f"s{i}", "img": img, "camera": "clip" if clip else camera, "clip": clip, "items": items})
+            items.append(["pop", 0.1, noemoji(sc["onscreen"])[:30], 92, [255, 255, 255], 1130, [215, 30, 45, 240], 1.6])
+        if sc["type"] == "reaction" and not sc["line"]:
+            items += [["sfx", 0.0, "pop"], ["shake", 0.0, 0.5] if sc.get("reaction") in ("choc", "tremble") else ["wait", 0.0],
+                      ["wait", 1.0]]
+            if sc.get("reaction") == "rire":
+                items.append(["laugh", 0.8])
+        else:
+            opts = {"shake": True} if sc.get("reaction") in ("choc", "tremble") else {}
+            items.append(["line", sc["speaker"], noemoji(sc["line"]), opts])
+            if sc.get("reaction") == "rire":
+                items.append(["laugh", 0.9])
+        if i == n - 1:
+            items += [["sfx", 0.0, "cheer"], ["wait", 0.6]]
+        cam = "clip" if i in clips else ("slowpush" if img in ("CA", "CB") and i % 2 else cams[i % len(cams)])
+        scenes.append({"id": f"s{i}", "img": img, "camera": cam, "clip": clips.get(i), "items": items})
     ep = {"slug": "auto_" + re.sub(r"[^a-z0-9]+", "_", script["title"].lower())[:40].strip("_"),
           "title": script["title"], "description": script.get("description", script["title"]),
           "hashtags": script["hashtags"], "best_time": script.get("best_time", "19:30"),
           "watermark": "HUMOUR · PERSONNAGES FICTIFS", "characters": characters,
-          "images": {k: v for k, v in imgs.items()}, "image_size": list(size), "rigs": rigs, "scenes": scenes,
-          "fast_cuts": True}
+          "images": imgs, "image_size": sizes["W"], "image_sizes": sizes, "rigs": rigs, "scenes": scenes}
+    REPORT["plans"] = [f"{s['img']}{'+IA' if s.get('clip') else ''}" for s in scenes]
     (epdir / "episode.json").write_text(json.dumps(ep, ensure_ascii=False, indent=1), encoding="utf-8")
     return ep
 
