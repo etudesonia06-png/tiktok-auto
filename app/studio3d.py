@@ -156,14 +156,24 @@ KEYWORDS = [(r"\bsaut|\bsaute", "saute"), (r"\btomb|\bchute|\bglisse", "tombe"),
 
 
 def enforce_actions(s):
-    """Une réplique qui parle d'un geste le fait faire au personnage (ex. « je glisse » → il tombe)."""
+    """Une réplique qui décrit un geste le fait faire au BON personnage :
+    « je glisse » → celui qui parle ; « tu tombes / Momo tombe / c'est tomber… » (à quelqu'un) → la personne visée."""
+    names = {"momo": "momo", "léo": "leo", "leo": "leo", "kiki": "kiki"}
+    prev = None
     for x in s["scenes"]:
         low = x["line"].lower()
-        if x["speaker"] not in x["actions"]:
-            for pat, act in KEYWORDS:
-                if re.search(pat, low):
-                    x["actions"][x["speaker"]] = act
-                    break
+        if x["line"] and not x["actions"]:
+            act = next((a for pat, a in KEYWORDS if re.search(pat, low)), None)
+            if act:
+                who = next((names[n] for n in names if re.search(rf"\b{n}\b", low) and names[n] != x["speaker"]), None)
+                if not who and re.search(r"\b(je|j'|moi|on)\b", low):
+                    who = x["speaker"]
+                if not who and re.search(r"\b(tu|t'|toi|ton|ta|tes)\b", low) or (not who and prev and prev != x["speaker"]):
+                    who = prev if prev and prev != x["speaker"] else None
+                if who:
+                    x["actions"][who] = act
+        if x["line"]:
+            prev = x["speaker"]  # le destinataire de la réplique suivante = celui qui vient de parler
     return s
 
 
@@ -174,8 +184,10 @@ toujours au bord d'un terrain de foot boueux dans un stade). Voici le scénario 
 Vérifie et CORRIGE :
 1. Orthographe, grammaire, accents et ponctuation française PARFAITS dans chaque réplique (elles deviennent les sous-titres).
 2. Cohérence : l'histoire se comprend du début à la fin, chaque réplique répond à la précédente, la chute découle de l'histoire.
-3. Chaque action physique correspond EXACTEMENT à ce qui est dit (si quelqu'un dit qu'il glisse dans la boue, il "tombe" ;
-   s'il montre quelque chose, il "pointe"…), et les émotions collent aux répliques.
+3. Chaque action physique correspond EXACTEMENT à ce qui est dit ET est faite par le BON personnage, dans la même scène :
+   si KIKI dit à MOMO « tu vas tomber dans la boue », c'est MOMO qui a l'action "tombe" ; si quelqu'un dit qu'il saute,
+   c'est lui qui "saute". La chute finale doit être MONTRÉE par une action visible du personnage concerné.
+   Les émotions collent aux répliques (celui qui se fait piéger : "choc" ou "triste" ; celui qui gagne : "malin" ou "rire").
 4. Rien qui ne puisse pas être montré : uniquement les 3 personnages, le stade, la pelouse boueuse, le ballon, la foule.
    Supprime toute mention d'un objet, lieu, animal ou personnage qui n'existe pas dans le décor.
 5. Humour : chaque réplique doit être claire et drôle ; remplace les répliques faibles ou incompréhensibles.
@@ -297,7 +309,7 @@ def prepare(out: Path):
         # la caméra montre toujours celui qui parle pendant sa réplique ; si une action est faite par un autre,
         # on cadre large pour voir les deux. Coupe sur la réaction d'un autre seulement APRÈS la réplique.
         others_act = [c for c in sc["actions"] if c != subj]
-        kind = sc["shot"] if not others_act else ("large" if len(others_act) > 1 else "plan_moyen")
+        kind = sc["shot"] if not others_act else "large"  # une action d'un autre personnage doit être à l'image
         ln_end = next((int(l["t1"] * FPS) for l in lines if l["scene"] == i), f0)
         if sc["line"] and f1 - ln_end >= int(0.7 * FPS) and i < len(scenes) - 1:
             other = next((c for c in IDS if c != subj and sc["emotions"][c] in ("choc", "rire", "colere", "peur", "malin")),
@@ -315,6 +327,8 @@ def prepare(out: Path):
             sfx_ev.append((s0 - 0.1, "whoosh"))
         if sc["sfx"]:
             sfx_ev.append((s0 + 0.05, sc["sfx"]))
+        if any(a in ("tombe", "evanouit") for a in sc["actions"].values()):
+            sfx_ev.append((s0 + 0.5, "splash"))  # plouf dans la boue
         if sc.get("onscreen") and i > 0:
             pops.append({"t0": s0 + 0.1, "t1": min(s1, s0 + 1.7), "text": str(sc["onscreen"]).upper()[:24],
                          "color": [255, 255, 255], "box": [215, 30, 45]})
@@ -420,6 +434,9 @@ def mix_audio(lines, sfx_ev, total):
             x = pays.sfx("whistle")
         elif kind == "tambour":
             x = boom() * 0.7
+        elif kind == "splash":
+            t_ = np.arange(int(0.5 * SR)) / SR
+            x = pays._bp(np.random.randn(len(t_)), 380, 0.8) * np.exp(-t_ * 7) * 0.9 + boom()[:len(t_)] * 0.5
         else:
             x = pays.sfx(kind)
         s = max(0, int(t0 * SR)); e = min(n, s + len(x))
