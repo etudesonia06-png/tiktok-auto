@@ -63,6 +63,12 @@ Choisis LE sujet du jour au plus fort potentiel de vues parmi les tendances ci-d
 sujet que tout le monde partage) et écris le sketch le plus drôle possible. Fais d'abord 3 idées dans "idees",
 puis développe la meilleure.
 
+RÈGLE D'OR : le sketch se passe ENTIÈREMENT entre Momo, Léo et Kiki, debout au bord d'un terrain boueux, avec un ballon.
+L'actualité n'est qu'un PRÉTEXTE dont ils parlent ; tout ce qui est drôle doit leur ARRIVER À EUX, à l'écran
+(pari perdu, prédiction ratée, démonstration de geste technique qui finit dans la boue, danse de victoire, chant, jalousie…).
+INTERDIT de commenter quelque chose qu'on ne voit pas (animal, joueur, arbitre, écran, téléphone, objet absent).
+Le texte d'accroche ("hook") décrit ce qu'on VOIT ou ce que dit le personnage, jamais un élément absent.
+
 Règles (vidéo de 18 à 25 secondes au total) :
 - 7 à 9 scènes très courtes. Une scène = une réplique d'un seul personnage (2 à 9 mots), ou une "reaction" muette.
 - 40 à 55 mots au total. Français parlé, naturel, percutant, compréhensible par tous. Humour bienveillant,
@@ -189,7 +195,8 @@ Vérifie et CORRIGE :
    c'est lui qui "saute". La chute finale doit être MONTRÉE par une action visible du personnage concerné.
    Les émotions collent aux répliques (celui qui se fait piéger : "choc" ou "triste" ; celui qui gagne : "malin" ou "rire").
 4. Rien qui ne puisse pas être montré : uniquement les 3 personnages, le stade, la pelouse boueuse, le ballon, la foule.
-   Supprime toute mention d'un objet, lieu, animal ou personnage qui n'existe pas dans le décor.
+   Si le gag repose sur quelque chose qu'on ne voit pas (un animal, un joueur, un arbitre, un écran…), RÉÉCRIS le sketch
+   pour que le gag arrive à Momo, Léo ou Kiki devant la caméra. Le "hook" ne doit parler que de ce qu'on voit.
 5. Humour : chaque réplique doit être claire et drôle ; remplace les répliques faibles ou incompréhensibles.
 6. Durée : 40 à 55 mots au total, 7 à 9 scènes, accroche dès la 1re seconde, chute inattendue.
 Donne une note de 0 à 10 (qualité d'un sketch pro) au scénario CORRIGÉ.
@@ -310,6 +317,8 @@ def prepare(out: Path):
         # on cadre large pour voir les deux. Coupe sur la réaction d'un autre seulement APRÈS la réplique.
         others_act = [c for c in sc["actions"] if c != subj]
         kind = sc["shot"] if not others_act else "large"  # une action d'un autre personnage doit être à l'image
+        if i == 0 and not others_act:  # accroche : plan dynamique, jamais un plan large fixe
+            kind = "zoom_choc" if not sc["actions"] else "contre_plongee"
         ln_end = next((int(l["t1"] * FPS) for l in lines if l["scene"] == i), f0)
         if sc["line"] and f1 - ln_end >= int(0.7 * FPS) and i < len(scenes) - 1:
             other = next((c for c in IDS if c != subj and sc["emotions"][c] in ("choc", "rire", "colere", "peur", "malin")),
