@@ -89,5 +89,18 @@
     "best_time": "18:30",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-11-30",
+    "title": "La VAR en trottinette !",
+    "topic": "Pologne : Un individu pénètre sur le terrain en trottinette électrique !",
+    "mode": "dessin_anime",
+    "engine": "auto+4ia",
+    "duration": 24.3,
+    "video": "auto_la_var_en_trottinette.mp4",
+    "caption": "Vous feriez quoi si un joueur débarquait en trottinette sur la pelouse ? 🛴😂\n\n#pourtoi #humour #football #drole #insolite",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true
   }
 ]
