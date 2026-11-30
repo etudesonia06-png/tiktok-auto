@@ -115,5 +115,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-11-30",
+    "title": "LE 500E BUT DE NEYMAR !",
+    "topic": "Football : À 34 ans, Neymar passe la barre des 500 buts dans sa carrière",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 17.7,
+    "video": "le_500e_but_de_neymar.mp4",
+    "caption": "Momo s'enflamme pour les 500 buts de Neymar... mais Léo et Kiki veillent ! ⚽ Et vous, vous marquez souvent sur FIFA ? 😂\n\n#pourtoi #neymar #football #drole #humour",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
