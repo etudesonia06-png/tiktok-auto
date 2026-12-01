@@ -167,5 +167,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-01",
+    "title": "Prêts pour les 32es ?",
+    "topic": "Coupe de France : Le tirage des 32es de finale dévoilé",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 21.1,
+    "video": "pr_ts_pour_les_32es.mp4",
+    "caption": "Votre club affronte qui au prochain tour ? ⚽😂\n\n#pourtoi #football #humour #coupefr #drole",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true
   }
 ]
