@@ -180,5 +180,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-12-02",
+    "title": "Le grand retour de Neymar",
+    "topic": "Neymar dévoile comment le PSG l’a mis dehors",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 20.3,
+    "video": "le_grand_retour_de_neymar.mp4",
+    "caption": "Momo voulait faire le pro, ça finit mal dans la boue ! Vous auriez fait pire ? ⚽😂\n\n#pourtoi #humour #football #drole #sketch",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true
   }
 ]
