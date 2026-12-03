@@ -193,5 +193,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-12-03",
+    "title": "Le plongeon de Léon Marchand !",
+    "topic": "Momo veut imiter le record de natation de Léon Marchand sur le terrain boueux et rate complètement son plongeon.",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 19.5,
+    "video": "le_plongeon_de_l_on_marchand.mp4",
+    "caption": "Momo a voulu faire du Léon Marchand dans la boue... Ça s'est fini comment selon vous ? 🏊‍♂️😂\n\n#pourtoi #humour #football #sport #drole",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
