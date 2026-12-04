@@ -206,5 +206,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-04",
+    "title": "Gros froid sur le terrain !",
+    "topic": "vague de froid",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 20.2,
+    "video": "gros_froid_sur_le_terrain.mp4",
+    "caption": "La vague de froid pique un peu trop Momo... Vous auriez résisté à sa place ? 🥶\n\n#pourtoi #humour #football #rigolo #hiver",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true
   }
 ]
