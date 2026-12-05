@@ -219,5 +219,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-12-05",
+    "title": "Le dribble de crack de Momo",
+    "topic": "Le dribble fou d'un joueur U17 façon Neymar qui enflamme les réseaux",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 22.5,
+    "video": "le_dribble_de_crack_de_momo.mp4",
+    "caption": "Momo a voulu tenter le geste de crack vu sur TikTok... T'as déjà un pote qui a fini dans la boue comme ça ? 😭⚽\n\n#pourtoi #football #dribble #humourfoot #animation3d",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true
   }
 ]
