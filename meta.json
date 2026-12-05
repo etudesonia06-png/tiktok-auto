@@ -1,0 +1,495 @@
+{
+ "script": {
+  "topic": "Le dribble fou d'un joueur U17 façon Neymar qui enflamme les réseaux",
+  "why": "Les gestes techniques viraux fascinent les footeux, et voir Momo prétendre avoir le niveau d'un prodige de 17 ans avant de se ramasser crée un gag visuel universel.",
+  "title": "Le dribble de crack de Momo",
+  "hook": "DRIBBLE DU SIÈCLE DANS LA BOUE",
+  "description": "Momo a voulu tenter le geste de crack vu sur TikTok... T'as déjà un pote qui a fini dans la boue comme ça ? 😭⚽",
+  "hashtags": [
+   "#pourtoi",
+   "#football",
+   "#dribble",
+   "#humourfoot",
+   "#animation3d"
+  ],
+  "best_time": "19:30",
+  "note": 9.5,
+  "corrections": [
+   "Remplacement du SFX 'boing' par 'splash' pour coller fidèlement à la chute dans la boue.",
+   "Ajustement de l'action de Momo en scène 7 vers 'supplie' et ajout de 'tete_basse' en scène 8 pour matérialiser la défaite visuelle.",
+   "Affinement de la réplique 7 ('Une deuxième chance, s'il vous plaît !') pour un tempo comique plus percutant et un calibrage précis à 52 mots.",
+   "Hook reformulé pour refléter directement l'action visible à l'écran dès la première seconde."
+  ]
+ },
+ "total": 22.528072562358282,
+ "nf": 541,
+ "lines": [
+  {
+   "who": "momo",
+   "t0": 0.04,
+   "t1": 3.184013605442177,
+   "text": "Regardez bien mon dribble de crack U17 !",
+   "words": [
+    [
+     0.136291,
+     0.622416,
+     "Regardez"
+    ],
+    [
+     0.634,
+     0.842333,
+     "bien"
+    ],
+    [
+     0.853875,
+     0.9696250000000001,
+     "mon"
+    ],
+    [
+     0.9812080000000001,
+     1.293708,
+     "dribble"
+    ],
+    [
+     1.305291,
+     1.421041,
+     "de"
+    ],
+    [
+     1.432583,
+     1.7103739999999998,
+     "crack"
+    ],
+    [
+     1.721958,
+     2.3700829,
+     "U17 !"
+    ]
+   ],
+   "scene": 0
+  },
+  {
+   "who": "kiki",
+   "t0": 3.4240136054421773,
+   "t1": 6.304013605442178,
+   "text": "Momo, tu as quarante-cinq ans passés !",
+   "words": [
+    [
+     3.5207216054421773,
+     3.9996796054421773,
+     "Momo,"
+    ],
+    [
+     4.256721605442177,
+     4.385221605442178,
+     "tu"
+    ],
+    [
+     4.396929605442177,
+     4.467012605442177,
+     "as"
+    ],
+    [
+     4.478679605442178,
+     4.957637605442177,
+     "quarante-cinq"
+    ],
+    [
+     4.969346605442177,
+     5.027762605442177,
+     "ans"
+    ],
+    [
+     5.039429605442177,
+     5.495054605442178,
+     "passés !"
+    ]
+   ],
+   "scene": 1
+  },
+  {
+   "who": "momo",
+   "t0": 6.484013605442177,
+   "t1": 9.148027210884354,
+   "text": "Admire un peu ce grand pont magique !",
+   "words": [
+    [
+     6.580304605442177,
+     6.973804605442178,
+     "Admire"
+    ],
+    [
+     6.985388605442178,
+     7.054846605442178,
+     "un"
+    ],
+    [
+     7.066429605442178,
+     7.216887605442177,
+     "peu"
+    ],
+    [
+     7.228471605442177,
+     7.355804605442177,
+     "ce"
+    ],
+    [
+     7.367346605442178,
+     7.575679605442177,
+     "grand"
+    ],
+    [
+     7.587263605442177,
+     7.737721605442177,
+     "pont"
+    ],
+    [
+     7.749304605442177,
+     8.328012605442177,
+     "magique !"
+    ]
+   ],
+   "scene": 2
+  },
+  {
+   "who": "leo",
+   "t0": 9.328027210884354,
+   "t1": 12.016031746031747,
+   "text": "Zéro talent, cent pour cent boue !",
+   "words": [
+    [
+     9.426110210884355,
+     9.774651210884354,
+     "Zéro"
+    ],
+    [
+     9.786693210884355,
+     10.099193210884355,
+     "talent,"
+    ],
+    [
+     10.363610210884353,
+     10.543901210884354,
+     "cent"
+    ],
+    [
+     10.555902210884355,
+     10.748193210884354,
+     "pour"
+    ],
+    [
+     10.760235210884353,
+     10.904485210884355,
+     "cent"
+    ],
+    [
+     10.916485210884353,
+     11.168901210884354,
+     "boue !"
+    ]
+   ],
+   "scene": 3
+  },
+  {
+   "who": "momo",
+   "t0": 12.196031746031746,
+   "t1": 14.93204081632653,
+   "text": "Le sol a bougé, j'ai glissé !",
+   "words": [
+    [
+     12.292322746031747,
+     12.500655746031747,
+     "Le"
+    ],
+    [
+     12.512239746031746,
+     12.720572746031745,
+     "sol"
+    ],
+    [
+     12.732156746031746,
+     12.778447646031747,
+     "a"
+    ],
+    [
+     12.790031746031746,
+     13.171989746031747,
+     "bougé,"
+    ],
+    [
+     13.484447746031746,
+     13.634905746031746,
+     "j'ai"
+    ],
+    [
+     13.646489746031746,
+     14.121030746031746,
+     "glissé !"
+    ]
+   ],
+   "scene": 4
+  },
+  {
+   "who": "kiki",
+   "t0": 15.112040816326532,
+   "t1": 17.77605442176871,
+   "text": "C'est surtout le terrain qui t'a dribblé !",
+   "words": [
+    [
+     15.208748816326532,
+     15.419039816326531,
+     "C'est"
+    ],
+    [
+     15.430748816326531,
+     15.757831816326533,
+     "surtout"
+    ],
+    [
+     15.769498816326532,
+     15.874623816326531,
+     "le"
+    ],
+    [
+     15.886331816326532,
+     16.190081816326533,
+     "terrain"
+    ],
+    [
+     16.201748816326532,
+     16.306873816326533,
+     "qui"
+    ],
+    [
+     16.31858181632653,
+     16.43541481632653,
+     "t'a"
+    ],
+    [
+     16.44708181632653,
+     16.94941481632653,
+     "dribblé !"
+    ]
+   ],
+   "scene": 5
+  },
+  {
+   "who": "leo",
+   "t0": 17.956054421768712,
+   "t1": 21.14807256235828,
+   "text": "Non merci, le pressing coûte trop cher !",
+   "words": [
+    [
+     18.05413742176871,
+     18.258470421768713,
+     "Non"
+    ],
+    [
+     18.270470421768714,
+     18.69113642176871,
+     "merci,"
+    ],
+    [
+     19.003637421768712,
+     19.099803421768712,
+     "le"
+    ],
+    [
+     19.111804421768714,
+     19.472387421768712,
+     "pressing"
+    ],
+    [
+     19.484429421768713,
+     19.68876242176871,
+     "coûte"
+    ],
+    [
+     19.70076242176871,
+     19.85701242176871,
+     "trop"
+    ],
+    [
+     19.869054421768713,
+     20.31376242176871,
+     "cher !"
+    ]
+   ],
+   "scene": 6
+  }
+ ],
+ "pops": [
+  {
+   "t0": 0.0,
+   "t1": 1.9,
+   "text": "DRIBBLE DU SIÈCLE DANS LA BOUE",
+   "color": [
+    255,
+    225,
+    40
+   ],
+   "box": [
+    15,
+    15,
+    30
+   ]
+  },
+  {
+   "t0": 3.4240136054421773,
+   "t1": 5.024013605442177,
+   "text": "45 ANS PASSÉS",
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "box": [
+    215,
+    30,
+    45
+   ]
+  },
+  {
+   "t0": 6.484013605442177,
+   "t1": 8.084013605442177,
+   "text": "GRAND PONT",
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "box": [
+    215,
+    30,
+    45
+   ]
+  },
+  {
+   "t0": 9.328027210884354,
+   "t1": 10.928027210884354,
+   "text": "DANS LA BOUE",
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "box": [
+    215,
+    30,
+    45
+   ]
+  },
+  {
+   "t0": 12.196031746031746,
+   "t1": 13.796031746031746,
+   "text": "MAUVAISE FOI",
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "box": [
+    215,
+    30,
+    45
+   ]
+  },
+  {
+   "t0": 15.112040816326532,
+   "t1": 16.71204081632653,
+   "text": "TERRAIN 1 - MOMO 0",
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "box": [
+    215,
+    30,
+    45
+   ]
+  },
+  {
+   "t0": 17.956054421768712,
+   "t1": 19.55605442176871,
+   "text": "PRESSING TROP CHER",
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "box": [
+    215,
+    30,
+    45
+   ]
+  },
+  {
+   "t0": 21.17807256235828,
+   "t1": 22.528072562358282,
+   "text": "LA SUITE ? ABONNE-TOI",
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "box": [
+    20,
+    110,
+    230
+   ],
+   "cta": true
+  }
+ ],
+ "scenes": [
+  {
+   "t0": 0.0,
+   "t1": 3.324013605442177,
+   "speaker": "momo",
+   "line": "Regardez bien mon dribble de crack U17 !",
+   "shot": "plan_moyen"
+  },
+  {
+   "t0": 3.324013605442177,
+   "t1": 6.384013605442178,
+   "speaker": "kiki",
+   "line": "Momo, tu as quarante-cinq ans passés !",
+   "shot": "gros_plan"
+  },
+  {
+   "t0": 6.384013605442178,
+   "t1": 9.228027210884354,
+   "speaker": "momo",
+   "line": "Admire un peu ce grand pont magique !",
+   "shot": "large"
+  },
+  {
+   "t0": 9.228027210884354,
+   "t1": 12.096031746031747,
+   "speaker": "leo",
+   "line": "Zéro talent, cent pour cent boue !",
+   "shot": "zoom_choc"
+  },
+  {
+   "t0": 12.096031746031747,
+   "t1": 15.012040816326532,
+   "speaker": "momo",
+   "line": "Le sol a bougé, j'ai glissé !",
+   "shot": "plongee"
+  },
+  {
+   "t0": 15.012040816326532,
+   "t1": 17.85605442176871,
+   "speaker": "kiki",
+   "line": "C'est surtout le terrain qui t'a dribblé !",
+   "shot": "contre_plongee"
+  },
+  {
+   "t0": 17.85605442176871,
+   "t1": 22.528072562358282,
+   "speaker": "leo",
+   "line": "Non merci, le pressing coûte trop cher !",
+   "shot": "gros_plan"
+  }
+ ]
+}

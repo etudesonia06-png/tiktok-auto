@@ -1,0 +1,70 @@
+{
+ "etapes": [
+  {
+   "etape": "tendances",
+   "ok": true,
+   "info": "55 sujets"
+  },
+  {
+   "etape": "scénario",
+   "ok": true,
+   "info": "Le dribble de crack de Momo — Les gestes techniques viraux fascinent les footeux, et voir Momo prétendre avoir le niveau d'un prodige de 17 ans avant de se ramasser crée un gag visuel universel."
+  },
+  {
+   "etape": "relecture scénario",
+   "ok": true,
+   "info": "note 9.5/10 : Remplacement du SFX 'boing' par 'splash' pour coller fidèlement à la chute dans la boue.; Ajustement de l'action de Momo en scène 7 vers 'supplie' et ajout de 'tete_basse' en scène 8 pour matérialiser"
+  },
+  {
+   "etape": "images 3D",
+   "ok": true,
+   "info": "541/541 images, 0 manquantes"
+  },
+  {
+   "etape": "contrôle final",
+   "ok": true,
+   "info": "{\"duree\": 22.5, \"problemes_techniques\": [], \"note\": 9.0, \"problemes_vus\": [\"La répétition exacte des images 7 et 8 montre une duplication inutile ou une erreur de montage dans le story-board.\"], \"points_forts\": [\"Personnages 3D très reconnaissables, fidèles à leur description et cohérents d'une imag"
+  },
+  {
+   "etape": "telegram",
+   "ok": true,
+   "info": ""
+  }
+ ],
+ "note_scenario": 9.5,
+ "gemini": [
+  "gemini-flash-latest",
+  "gemini-flash-latest"
+ ],
+ "script": {
+  "topic": "Le dribble fou d'un joueur U17 façon Neymar qui enflamme les réseaux",
+  "why": "Les gestes techniques viraux fascinent les footeux, et voir Momo prétendre avoir le niveau d'un prodige de 17 ans avant de se ramasser crée un gag visuel universel.",
+  "title": "Le dribble de crack de Momo",
+  "hook": "DRIBBLE DU SIÈCLE DANS LA BOUE",
+  "idees": null
+ },
+ "controle_plans": {
+  "ok": true,
+  "repliques_hors_champ": []
+ },
+ "duree": 22.5,
+ "images": 541,
+ "plans": 7,
+ "preparation_s": 138,
+ "controle_final": {
+  "duree": 22.5,
+  "problemes_techniques": [],
+  "note": 9.0,
+  "problemes_vus": [
+   "La répétition exacte des images 7 et 8 montre une duplication inutile ou une erreur de montage dans le story-board."
+  ],
+  "points_forts": [
+   "Personnages 3D très reconnaissables, fidèles à leur description et cohérents d'une image à l'autre.",
+   "Les personnages qui parlent sont toujours correctement représentés à l'écran.",
+   "Les actions visibles correspondent bien aux répliques humoristiques sur le football et la boue.",
+   "Les sous-titres sont parfaitement lisibles, sans fautes d'orthographe et positionnés pour ne pas masquer les visages."
+  ],
+  "problemes": [],
+  "envoyer": true
+ }
+}
