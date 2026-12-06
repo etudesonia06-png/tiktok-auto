@@ -232,5 +232,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-12-06",
+    "title": "Momo et la chute libre",
+    "topic": "La chute libre des clubs en crise",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 24.9,
+    "video": "momo_et_la_chute_libre.mp4",
+    "caption": "Ton club est aussi en chute libre cette saison ? Dis-nous lequel en commentaire ! ⚽📉\n\n#pourtoi #football #ligue1 #humourfoot #chutelibre",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true
   }
 ]
