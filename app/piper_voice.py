@@ -51,7 +51,8 @@ def synth(text: str, model: str, speaker=None, length_scale=1.0, noise_scale=0.6
     voice = load(model)
     sid = None
     if speaker is not None:
-        sid = int(speaker) if str(speaker).isdigit() else speakers(model).get(str(speaker))
+        m = speakers(model)
+        sid = m[str(speaker)] if str(speaker) in m else int(speaker)
     try:  # piper-tts >= 1.3
         from piper import SynthesisConfig
         cfg = SynthesisConfig(speaker_id=sid, length_scale=length_scale, noise_scale=noise_scale,

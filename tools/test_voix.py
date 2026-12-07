@@ -38,13 +38,12 @@ def main(out: Path):
                 audio.append(a)
                 f0s.append(pv.f0_median(a, sr))
                 rates.append(len(p.split()) / (len(a) / sr))
-                tmp = out / "tmp.wav"
-                import soundfile as sf
-                sf.write(tmp, a, sr)
-                txt = " ".join(seg.text for seg in asr.transcribe(str(tmp), language="fr", beam_size=3)[0])
+                from scipy.signal import resample_poly
+                a16 = resample_poly(a, 16000, sr).astype("float32")
+                txt = " ".join(seg.text for seg in asr.transcribe(a16, language="fr", beam_size=3)[0])
                 acc.append(SequenceMatcher(None, norm(p), norm(txt)).ratio())
             name = f"{model}_{s}" if s is not None else model
-            rows.append({"voix": name, "model": model, "speaker": s, "f0": round(sum(f0s) / 2),
+            rows.append({"voix": name, "texte_entendu": txt, "model": model, "speaker": s, "f0": round(sum(f0s) / 2),
                          "mots_s": round(sum(rates) / 2, 2), "intelligibilite": round(sum(acc) / 2, 3)})
             print(rows[-1], flush=True)
             import numpy as np
