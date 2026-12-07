@@ -1,9 +1,7 @@
 name: Video TikTok du jour
 
 on:
-  # la video quotidienne est faite par le Studio 3D (studio3d.yml) ; ce flux sert aux episodes et aux mises a jour
-  push:
-    paths: ["*.zip", "episodes/**", "app/**", "main.py", "!app/studio3d.py", "!app/studio_scene.py"]
+  # ancien flux (images animees) : lancement manuel seulement ; la video du jour est faite par le Studio 3D (studio3d.yml)
   workflow_dispatch:
     inputs:
       mode:

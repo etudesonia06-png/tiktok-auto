@@ -1,0 +1,45 @@
+name: Banc d'essai des voix Piper et logo
+
+on:
+  push:
+    paths: ["tools/test_voix.py", "app/piper_voice.py", ".github/workflows/voix-test.yml", "data/logo_url.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  voix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Logo 586 AI (photo de profil TikTok)
+        run: |
+          [ -s data/logo_url.txt ] || exit 0
+          [ -s assets/logo_586.jpg ] && exit 0
+          curl -fsSL -o assets/logo_586.jpg "$(head -1 data/logo_url.txt)" && file assets/logo_586.jpg || echo "logo non telecharge"
+          if [ -s assets/logo_586.jpg ]; then
+            git config user.name "tiktok-bot"; git config user.email "tiktok-bot@users.noreply.github.com"
+            git add assets/logo_586.jpg && git commit -qm "Logo 586 AI" && git pull -q --rebase && git push -q
+          fi
+      - name: Modeles Piper (cache)
+        uses: actions/cache@v4
+        with:
+          path: ~/.piper
+          key: piper-fr-v1
+      - name: Dependances
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q piper-tts numpy scipy soundfile faster-whisper
+      - name: Essai des voix
+        run: python tools/test_voix.py /tmp/voix
+      - name: Resultats (branche voix-test)
+        if: always()
+        run: |
+          cd /tmp/voix && git init -q -b voix-test && git add -A
+          git -c user.name=tiktok-bot -c user.email=tiktok-bot@users.noreply.github.com commit -qm "Essai voix $(date +%F_%H%M)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voix-test
