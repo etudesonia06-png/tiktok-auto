@@ -9,7 +9,9 @@ from . import config
 
 
 def caption(script: dict) -> str:
-    return f"{script['description']}\n\n{' '.join(script['hashtags'])}"
+    desc = script["description"].strip()
+    tags = [t for t in script["hashtags"] if t.lower() not in desc.lower()]  # pas de hashtag en double
+    return f"{desc}\n\n{' '.join(tags)}".strip() if tags else desc
 
 
 def write_post(script: dict, video: Path, dest: Path) -> dict:
