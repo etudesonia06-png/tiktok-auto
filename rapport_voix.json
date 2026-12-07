@@ -1,0 +1,82 @@
+[
+ {
+  "voix": "upmc_pierre_x0.85_p0",
+  "texte_entendu": " Ce penalti, je l'aurais mis les yeux fermés. Je te le jure. |  Momo, tu as glissé dans la boue devant tout le stade. |  Attends, c'est quoi cette perruque qui s'envole ? |  Le vent a marqué. Nous, toujours zéro.",
+  "model": "upmc",
+  "speaker": "pierre",
+  "vitesse": 0.85,
+  "f0": 129,
+  "mots_s": 3.97,
+  "intelligibilite": 0.964
+ },
+ {
+  "voix": "upmc_pierre_x0.95_p-3",
+  "texte_entendu": " Ce peu nafti. Je l'aurais mis les yeux fermés. Je te le jure. |  Momo, tu as glissé dans la boue devant tout le stand. |  Attends, c'est quoi cette perruque qui s'envole ? |  Le vent a marqué. Nous, toujours zéro.",
+  "model": "upmc",
+  "speaker": "pierre",
+  "vitesse": 0.95,
+  "f0": 109,
+  "mots_s": 3.71,
+  "intelligibilite": 0.933
+ },
+ {
+  "voix": "siwis_x0.85_p0",
+  "texte_entendu": " Ce penalty, je l'aurais mis les yeux fermés. Je te le jure. |  Momo, tu as glissé dans la bout de vent tout le stade. |  Attends, c'est quoi cette période qui s'envole ? |  Bon, le vent a marqué. Nous, toujours zéro.",
+  "model": "siwis",
+  "speaker": null,
+  "vitesse": 0.85,
+  "f0": 203,
+  "mots_s": 3.99,
+  "intelligibilite": 0.918
+ },
+ {
+  "voix": "siwis_x0.85_p1.5",
+  "texte_entendu": " Ce penalty, je l'aurais mis les yeux fermés, je te le jure. |  Momo, tu as glissé dans la bout de vent tout le stade. |  Attends, c'est quoi cette pérée qui s'envole ? |  Bon, le vent a marqué. Nous, toujours zéro.",
+  "model": "siwis",
+  "speaker": null,
+  "vitesse": 0.85,
+  "f0": 223,
+  "mots_s": 4.04,
+  "intelligibilite": 0.918
+ },
+ {
+  "voix": "upmc_jessica_x0.85_p0",
+  "texte_entendu": " Ce penalty, je l'aurais mis les yeux fermés, je te le jure. |  Momo, tu as d'ici dans la bout devant tout le stade. |  Attends, c'est quoi cette perruque qui s'envole ? |  Or, le vent a marqué. Nous, toujours zéro.",
+  "model": "upmc",
+  "speaker": "jessica",
+  "vitesse": 0.85,
+  "f0": 227,
+  "mots_s": 3.83,
+  "intelligibilite": 0.914
+ },
+ {
+  "voix": "upmc_pierre_x0.95_p0",
+  "texte_entendu": " Ce penalti, je l'aurais mis les yeux fermés. Je te le jure. |  Momo, tu as glissé dans la bout de vent tout le stade. |  Attends, c'est quoi cette perruque qui s'envole ? |  Non, le vent a marqué. Nous, toujours zéro.",
+  "model": "upmc",
+  "speaker": "pierre",
+  "vitesse": 0.95,
+  "f0": 128,
+  "mots_s": 3.78,
+  "intelligibilite": 0.895
+ },
+ {
+  "voix": "upmc_pierre_x1.0_p-4.5",
+  "texte_entendu": " Ce penalty, je l'aurais mis les yeux fermés. Je te le jure. |  Nongo, tu as guissé dans la boue de ventre le Stann. |  Attends, c'est quoi cette perruque qui s'envole ? |  Le vent a marqué. Nous, toujours zéro.",
+  "model": "upmc",
+  "speaker": "pierre",
+  "vitesse": 1.0,
+  "f0": 103,
+  "mots_s": 3.64,
+  "intelligibilite": 0.87
+ },
+ {
+  "voix": "upmc_jessica_x0.9_p2",
+  "texte_entendu": " Ce penalti, je l'aurais mis des yeux fermés, je te le jure. |  Momo, tu l'as bissé dans la bout de vent tout le stade. |  Attends, c'est quoi cette perruque qui s'envole ? |  Le vent a marqué. Nous, toujours zéro.",
+  "model": "upmc",
+  "speaker": "jessica",
+  "vitesse": 0.9,
+  "f0": 254,
+  "mots_s": 3.62,
+  "intelligibilite": 0.862
+ }
+]
