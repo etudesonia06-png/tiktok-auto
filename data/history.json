@@ -245,5 +245,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-12-07",
+    "title": "Tempête sur le terrain !",
+    "topic": "vent",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 19.8,
+    "video": "temp_te_sur_le_terrain.mp4",
+    "caption": "Est-ce que Momo va réussir à récupérer ses cheveux ? Dites-le-nous en commentaires ! 💨😂\n\n#pourtoi #humour #foot #sketch #animation",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": true
   }
 ]
