@@ -29,18 +29,21 @@ def main(out: Path):
     out.mkdir(parents=True, exist_ok=True)
     from faster_whisper import WhisperModel
     asr = WhisperModel("small", device="cpu", compute_type="int8")
+    # VOIX = "modele:locuteur:vitesse:demi-tons,..." (ex. "upmc:pierre:0.9:-3")
     sel = os.getenv("VOIX", "")
-    lens = [float(x) for x in os.getenv("VITESSES", "1.0").split(",")]
     if sel:
-        cands = [(v.split("_")[0], v.split("_")[1] if "_" in v else None, L) for v in sel.split(",") for L in lens]
+        cands = []
+        for v in sel.split(","):
+            m, spk, L, pt = (v.split(":") + ["", "1.0", "0"])[:4]
+            cands.append((m, spk or None, float(L), float(pt)))
     else:
-        cands = [("siwis", None, 1.0)] + [("mls", s, 1.0) for s in list(pv.speakers("mls"))[:125]]
+        cands = [("siwis", None, 1.0, 0.0)] + [("mls", s, 1.0, 0.0) for s in list(pv.speakers("mls"))[:125]]
     rows = []
-    for model, s, L in cands:
+    for model, s, L, pt in cands:
         try:
             acc, f0s, rates, audio, heard = [], [], [], [], []
             for p in PHRASES:
-                a, sr = pv.synth(p, model, s, L)
+                a, sr = pv.synth(p, model, s, L, pitch=pt)
                 audio.append(a)
                 f0s.append(pv.f0_median(a, sr))
                 rates.append(len(p.split()) / (len(a) / sr))
@@ -48,7 +51,7 @@ def main(out: Path):
                 a16 = resample_poly(a, 16000, sr).astype("float32")
                 txt = " ".join(seg.text for seg in asr.transcribe(a16, language="fr", beam_size=3)[0])
                 acc.append(SequenceMatcher(None, norm(p), norm(txt)).ratio()); heard.append(txt)
-            name = (f"{model}_{s}" if s is not None else model) + f"_x{L}"
+            name = (f"{model}_{s}" if s is not None else model) + f"_x{L}_p{pt:g}"
             rows.append({"voix": name, "texte_entendu": " | ".join(heard), "model": model, "speaker": s, "vitesse": L, "f0": round(sum(f0s) / len(f0s)),
                          "mots_s": round(sum(rates) / len(rates), 2), "intelligibilite": round(sum(acc) / len(acc), 3)})
             print(rows[-1], flush=True)

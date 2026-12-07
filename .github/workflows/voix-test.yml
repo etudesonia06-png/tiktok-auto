@@ -34,11 +34,11 @@ jobs:
       - name: Dependances
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ffmpeg -hide_banner -filters | grep -i rubberband || echo 'pas de rubberband'
           pip install -q piper-tts numpy scipy soundfile faster-whisper
       - name: Essai des voix
         env:
-          VOIX: "siwis,mls_12541,mls_10620,mls_9242,mls_1590,mls_3503,mls_1745,mls_12512,mls_12501,mls_94,mls_4699,mls_3060"
-          VITESSES: "0.75,0.85"
+          VOIX: "upmc:pierre:0.85:0,upmc:pierre:0.95:0,upmc:pierre:0.95:-3,upmc:pierre:1.0:-4.5,upmc:jessica:0.85:0,upmc:jessica:0.9:2,siwis::0.85:0,siwis::0.85:1.5"
         run: python tools/test_voix.py /tmp/voix
       - name: Resultats (branche voix-test)
         if: always()

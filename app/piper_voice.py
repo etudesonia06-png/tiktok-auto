@@ -2,7 +2,8 @@
 
 Modèles utilisés (jeux de données sous licence CC BY 4.0, usage commercial autorisé avec mention) :
 - fr_FR-siwis-medium : voix féminine (corpus SIWIS, CC BY 4.0)
-- fr_FR-mls-medium   : plusieurs locuteurs (Multilingual LibriSpeech, CC BY 4.0)
+- fr_FR-upmc-medium  : Pierre (homme) et Jessica (femme) (corpus UPMC/MaryTTS, CC BY-SA 4.0)
+- fr_FR-mls-medium   : plusieurs locuteurs (Multilingual LibriSpeech, CC BY 4.0) — testée, peu intelligible, non utilisée
 La voix « tom » (AGPL-3.0) est volontairement écartée.
 """
 import json
@@ -18,6 +19,7 @@ BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR"
 MODELS = {
     "siwis": f"{BASE}/siwis/medium/fr_FR-siwis-medium.onnx",
     "mls": f"{BASE}/mls/medium/fr_FR-mls-medium.onnx",
+    "upmc": f"{BASE}/upmc/medium/fr_FR-upmc-medium.onnx",  # Pierre (homme) et Jessica (femme), CC BY-SA 4.0
 }
 CACHE = Path(os.getenv("PIPER_DIR", Path.home() / ".piper"))
 _LOADED = {}
@@ -47,7 +49,7 @@ def speakers(name: str) -> dict:
 
 
 def synth(text: str, model: str, speaker=None, length_scale=1.0, noise_scale=0.6, noise_w=0.8, sr=None,
-          max_pause=0.14):
+          max_pause=0.14, pitch=0.0):
     """Renvoie (audio float32 mono, fréquence). Compatible piper-tts 1.2 et 1.3."""
     voice = load(model)
     sid = None
@@ -68,6 +70,8 @@ def synth(text: str, model: str, speaker=None, length_scale=1.0, noise_scale=0.6
         rate = voice.config.sample_rate
     a = trim(a, rate)
     a = squeeze_pauses(a, rate, max_pause)
+    if pitch:
+        a = shift_pitch(a, rate, pitch)
     if sr and sr != rate:
         g = np.gcd(int(sr), int(rate))
         a = resample_poly(a, sr // g, rate // g).astype(np.float32)
@@ -91,6 +95,18 @@ def squeeze_pauses(a, rate, max_pause=0.14, thr=0.015):
             keep.append(a[i * win:(i + 1) * win])
     keep.append(a[n * win:])
     return np.concatenate(keep).astype(np.float32)
+
+
+def shift_pitch(a, rate, semitones):
+    """Change la hauteur sans changer la durée (timbre de personnage : lion plus grave, etc.)."""
+    f = 2 ** (semitones / 12)
+    pcm = (np.clip(a, -1, 1) * 32767).astype(np.int16).tobytes()
+    for flt in (f"rubberband=pitch={f:.4f}", f"asetrate={int(rate * f)},aresample={rate},atempo={1 / f:.4f}"):
+        r = subprocess.run(["ffmpeg", "-v", "error", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-",
+                            "-af", flt, "-f", "s16le", "-ar", str(rate), "-ac", "1", "-"], input=pcm, capture_output=True)
+        if r.returncode == 0 and r.stdout:
+            return np.frombuffer(r.stdout, np.int16).astype(np.float32) / 32768.0
+    return a
 
 
 def trim(a, rate, thr=0.012):
