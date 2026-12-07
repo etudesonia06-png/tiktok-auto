@@ -74,9 +74,9 @@ L'actualité n'est qu'un PRÉTEXTE dont ils parlent ; tout ce qui est drôle doi
 INTERDIT de commenter quelque chose qu'on ne voit pas (animal, joueur, arbitre, écran, téléphone, objet absent).
 Le texte d'accroche ("hook") décrit ce qu'on VOIT ou ce que dit le personnage, jamais un élément absent.
 
-Règles (vidéo de 27 à 31 secondes au total) :
-- 10 à 13 scènes courtes. Une scène = une réplique d'un seul personnage (3 à 10 mots), ou une "reaction" muette.
-- 60 à 75 mots au total. Français parlé, naturel, percutant, compréhensible par tous. Humour bienveillant,
+Règles (vidéo de 28 à 31 secondes au total) :
+- 12 à 15 scènes courtes. Une scène = une réplique d'un seul personnage (4 à 11 mots), ou une "reaction" muette.
+- 80 à 95 mots au total. Français parlé, naturel, percutant, compréhensible par tous. Humour bienveillant,
   jamais vulgaire, politique ou méchant ; aucune vraie personne imitée, aucune marque.
 - Scène 1 : accroche immédiate (moins de 2 s) : phrase choc ou situation absurde + action physique forte.
 - Une relance comique toutes les 3 secondes : mauvaise foi, quiproquo, réaction exagérée, retournement.
@@ -153,7 +153,7 @@ def validate(s):
     for i in range(1, len(sc)):  # jamais deux fois le même plan d'affilée
         if sc[i]["shot"] == sc[i - 1]["shot"] and sc[i]["speaker"] == sc[i - 1]["speaker"]:
             sc[i]["shot"] = "plan_moyen" if sc[i]["shot"] != "plan_moyen" else "gros_plan"
-    s["scenes"] = sc[:14]
+    s["scenes"] = sc[:16]
     s["hashtags"] = [t if t.startswith("#") else "#" + t for t in s.get("hashtags", [])][:5] or ["#pourtoi"]
     s.setdefault("best_time", "19:30")
     s["hook"] = re.sub(r"[\U0001F000-\U0001FFFF☀-➿️]", "", s.get("hook") or s.get("title", "")).strip().upper()
@@ -203,7 +203,7 @@ Vérifie et CORRIGE :
    Si le gag repose sur quelque chose qu'on ne voit pas (un animal, un joueur, un arbitre, un écran…), RÉÉCRIS le sketch
    pour que le gag arrive à Momo, Léo ou Kiki devant la caméra. Le "hook" ne doit parler que de ce qu'on voit.
 5. Humour : chaque réplique doit être claire et drôle ; remplace les répliques faibles ou incompréhensibles.
-6. Durée : 60 à 75 mots au total, 10 à 13 scènes, accroche dès la 1re seconde, chute inattendue.
+6. Durée : 80 à 95 mots au total, 12 à 15 scènes, accroche dès la 1re seconde, chute inattendue.
 Donne une note de 0 à 10 (qualité d'un sketch pro) au scénario CORRIGÉ.
 Réponds UNIQUEMENT avec le JSON complet corrigé (même format), avec en plus "note" (nombre) et "corrections" (liste courte)."""
 
@@ -270,7 +270,60 @@ def prepare(out: Path):
     script = write_script()
     REPORT["script"] = {k: script.get(k) for k in ("topic", "why", "title", "hook", "idees")}
     chars = {c["id"]: c for c in CAST}
-    # ---- voix (une par réplique) et durées ; on coupe des scènes du milieu si on dépasse 25 s
+    # ---- voix (une par réplique) et durées ; on allonge le sketch s'il est trop court,
+    #      on coupe des scènes du milieu s'il dépasse MAX_DUR
+    for essai in range(3):
+        clips = synth_clips(script, chars, out)
+        est = sum(_plan_len(script, clips, i) for i in range(len(clips))) + 1.3
+        log("durée estimée", est >= MIN_DUR, f"{est:.1f} s (essai {essai + 1})")
+        if est >= MIN_DUR or essai == 2 or config.OFFLINE or not config.GEMINI_API_KEY:
+            break
+        script = lengthen_script(script, MIN_DUR + 2 - est)
+
+    def plan_len(i):
+        return _plan_len(script, clips, i)
+    keep = list(range(len(script["scenes"])))
+    while sum(plan_len(i) for i in keep) + 1.2 > MAX_DUR and len(keep) > 5:
+        keep.pop(len(keep) - 2)  # on garde l'accroche et la chute
+    scenes = [script["scenes"][i] for i in keep]
+    clips = [clips[i] for i in keep]
+    _old_prepare_rest(out, script, scenes, clips, t_start)
+
+
+def _plan_len(script, clips, i):
+    a = clips[i][0]
+    base = (len(a) / SR + 0.3) if a is not None else 0.9
+    if any(x in ("saute", "tombe", "evanouit", "celebre", "danse") for x in script["scenes"][i]["actions"].values()):
+        base = max(base, 1.6)
+    return base
+
+
+LENGTHEN = """Voici un sketch TikTok en JSON. À la lecture, il ne dure que {cur:.0f} secondes : il doit en faire 28 à 30.
+Ajoute {n} scènes (répliques de 5 à 10 mots, ou réactions) AVANT les deux dernières scènes, pour une relance comique
+de plus (mauvaise foi, quiproquo, retournement) qui garde la même histoire, les mêmes personnages et la même chute.
+Ne change pas les autres scènes. Même format JSON complet en réponse, rien d'autre.
+{script}"""
+
+
+def lengthen_script(script, missing_s):
+    from . import auto_episode
+    n = max(2, min(5, int(missing_s / 2.2) + 1))
+    cur = MIN_DUR + 2 - missing_s
+    try:
+        payload = {k: v for k, v in script.items() if k not in ("idees", "note", "corrections")}
+        r = validate(auto_episode._gemini([{"text": LENGTHEN.format(cur=cur, n=n, script=json.dumps(payload, ensure_ascii=False))}],
+                                          temperature=0.5))
+        if len(r["scenes"]) > len(script["scenes"]):
+            for k in ("topic", "why", "title", "hook", "description", "hashtags", "best_time"):
+                r[k] = script.get(k, r.get(k))
+            log("allongement", True, f"+{len(r['scenes']) - len(script['scenes'])} scènes")
+            return enforce_actions(r)
+    except Exception as e:
+        log("allongement", False, str(e))
+    return script
+
+
+def synth_clips(script, chars, out):
     clips = []
     for i, sc in enumerate(script["scenes"]):
         if sc["line"]:
@@ -289,25 +342,19 @@ def prepare(out: Path):
             clips.append((a, pays.align_words(sc["line"], words, len(a) / SR)))
         else:
             clips.append((None, []))
+    return clips
 
+
+def _old_prepare_rest(out, script, scenes, clips, t_start):
     def plan_len(i):
-        a = clips[i][0]
-        base = (len(a) / SR + 0.18) if a is not None else 0.85
-        if any(x in ("saute", "tombe", "evanouit", "celebre", "danse") for x in script["scenes"][i]["actions"].values()):
-            base = max(base, 1.5)
-        return base
-    keep = list(range(len(script["scenes"])))
-    while sum(plan_len(i) for i in keep) + 1.2 > MAX_DUR and len(keep) > 5:
-        keep.pop(len(keep) - 2)  # on garde l'accroche et la chute
-    scenes = [script["scenes"][i] for i in keep]
-    clips = [clips[i] for i in keep]
+        return _plan_len({"scenes": scenes}, clips, i)
     # ---- frise : temps, plans, émotions, actions, bouches
     t = 0.0
     lines, timeline, shots, actions, shakes, sfx_ev, pops = [], [], [], [], [], [], []
     for i, (sc, (a, words)) in enumerate(zip(scenes, clips)):
         s0 = t
         if a is not None:
-            t0 = t + (0.04 if i == 0 else 0.1)
+            t0 = t + (0.04 if i == 0 else 0.2)
             lines.append({"who": sc["speaker"], "t0": t0, "t1": t0 + len(a) / SR, "text": sc["line"],
                           "words": [(t0 + w0, t0 + w1, w) for w0, w1, w in words], "audio": a, "scene": i})
             t = t0 + len(a) / SR
