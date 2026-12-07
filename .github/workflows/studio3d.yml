@@ -1,10 +1,11 @@
 name: Studio 3D (video du jour)
 
-# Sketch 3D quotidien (Momo, Leo, Kiki au stade), rendu Blender reparti sur 12 machines GitHub gratuites.
+# Sketch 3D quotidien de 30 s (Momo, Leo, Kiki au stade), voix Piper, rendu Blender reparti sur 20 machines gratuites.
+# Rendu la nuit (2 h 37, heure de Paris en hiver) ; la video est livree a 7 h 00 par envoyer.yml.
 # Message de commit contenant [apercu] = rendu rapide de 20 images fixes (sans son ni Telegram).
 on:
   schedule:
-    - cron: "7 4 * * *"
+    - cron: "37 1 * * *"
   push:
     paths: ["app/studio3d.py", "app/studio_scene.py", ".github/workflows/studio3d.yml"]
   workflow_dispatch:
@@ -44,11 +45,18 @@ jobs:
           if [ "${{ github.event.inputs.apercu }}" = "true" ]; then P=1; fi
           if printf '%s' "$MSG" | grep -q "\[apercu\]"; then P=1; fi
           N=""; if printf '%s' "$MSG" | grep -q "\[sans-telegram\]"; then N=1; fi
+          # rendu de nuit : pas d'envoi immediat, la livraison se fait a 7 h 00
+          if [ "${{ github.event_name }}" = "schedule" ]; then N=1; fi
           echo "preview=$P" >> "$GITHUB_OUTPUT"
           echo "notg=$N" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Modeles de voix Piper (cache)
+        uses: actions/cache@v4
+        with:
+          path: ~/.piper
+          key: piper-fr-v1
       - name: Dependances
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
@@ -132,7 +140,7 @@ jobs:
       - name: Dependances
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install -q -r requirements.txt
+          pip install -q -r requirements.txt faster-whisper
       - uses: actions/download-artifact@v4
         with:
           name: prep
@@ -178,6 +186,25 @@ jobs:
           head -c 300000 work/logs/blender_0.txt > /tmp/ap/blender_0.txt 2>/dev/null || true
           cd /tmp/ap && git init -q -b apercu && git add -A && git -c user.name=tiktok-bot -c user.email=tiktok-bot@users.noreply.github.com commit -qm "Apercu studio $(date +%F_%H%M)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apercu || true
+      - name: Livraison (branche livraison) et archive permanente (release)
+        if: needs.prepare.outputs.preview != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(ls work/*.mp4 | grep -v apercu | head -1)
+          [ -n "$V" ] || exit 0
+          python - <<'PY' || exit 0
+          import json; r = json.load(open("work/report.json", encoding="utf-8"))
+          raise SystemExit(0 if r.get("controle_final", {}).get("envoyer") else 1)
+          PY
+          D=$(TZ=Europe/Paris date +%F)
+          mkdir -p /tmp/liv && cp "$V" /tmp/liv/video.mp4 && cp work/publication.json work/apercu.jpg work/report.json /tmp/liv/
+          echo "$D" > /tmp/liv/date.txt; echo "${{ github.run_id }}" > /tmp/liv/run_id.txt
+          cd /tmp/liv && git init -q -b livraison && git add -A && git -c user.name=tiktok-bot -c user.email=tiktok-bot@users.noreply.github.com commit -qm "Video du $D"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" livraison
+          T="video-$D-${{ github.run_id }}"
+          gh release create "$T" /tmp/liv/video.mp4 /tmp/liv/publication.json -R "${{ github.repository }}" \
+            -t "Vidéo du $D" -n "Original conservé (rendu ${{ github.run_id }}). À valider avant publication." || echo "release non creee"
       - name: Video telechargeable 7 jours
         if: needs.prepare.outputs.preview != '1'
         uses: actions/upload-artifact@v4

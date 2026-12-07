@@ -83,3 +83,15 @@ Secrets facultatifs mais conseillés (gratuits) :
 | `POLLINATIONS_API_KEY` | enter.pollinations.ai | génération d'images plus fiable |
 
 Le déroulé de chaque rendu (sans aucune clé) est publié sur la branche `apercu` : `report.json` + `apercu.jpg`.
+
+## Vidéo du jour (depuis le 07/12/2026)
+- **2 h 37** (heure de Paris) : le Studio 3D (`studio3d.yml`) écrit le sketch de 30 s, génère les voix **Piper**, rend la 3D
+  Blender sur 20 machines GitHub gratuites, incruste le logo 586 AI et les sous-titres animés, puis contrôle la vidéo
+  (durée, son, images, réécoute des voix par Whisper, regard de Gemini). Une vidéo refusée n'est jamais livrée.
+- La vidéo validée est déposée sur la branche `livraison` et **archivée pour toujours** dans les *Releases* du dépôt.
+- **7 h 00** : `envoyer.yml` l'envoie sur Telegram ; une tâche Claude l'envoie aussi dans Claude avec l'analyse du compte.
+- Rien n'est publié sur TikTok sans validation.
+
+### Crédits des voix (licence CC BY 4.0)
+Voix de synthèse Piper (rhasspy/piper-voices) entraînées sur le corpus SIWIS (voix féminine) et sur
+Multilingual LibriSpeech (Pratap et al., 2020) pour les voix masculines. Licence CC BY 4.0 : usage commercial autorisé avec mention.

@@ -25,19 +25,24 @@ from .pays import SR
 
 FPS = int(os.getenv("STUDIO_FPS", "24"))
 W, H = 1080, 1920
-MAX_DUR = float(os.getenv("STUDIO_MAX_DUR", "25"))
+MAX_DUR = float(os.getenv("STUDIO_MAX_DUR", "32"))
+MIN_DUR = float(os.getenv("STUDIO_MIN_DUR", "26"))
 REPORT: dict = {"etapes": []}
+TTS = os.getenv("STUDIO_TTS", "piper")  # piper (licence CC BY 4.0) ou edge (ancien)
 
 CAST = [
     {"id": "momo", "name": "MOMO", "type": "supporter", "x": -1.35, "scale": 1.06, "girth": 0.95,
      "colors": ["#c1272d", "#006233"], "skin": "#c68642", "style": "bonnet_moustache", "pants": "#1b1d24",
-     "voice": "fr-FR-RemyMultilingualNeural", "rate": "+8%", "pitch": "+0Hz", "tag": [193, 39, 45]},
+     "voice": "fr-FR-RemyMultilingualNeural", "rate": "+8%", "pitch": "+0Hz", "tag": [193, 39, 45],
+     "piper": {"model": "upmc", "speaker": "pierre", "length": 0.85, "pitch": 0}},
     {"id": "leo", "name": "LÉO", "type": "lion", "x": 0.0, "scale": 1.0,
      "colors": ["#ffffff", "#1fa34a", "#f6c21c"],
-     "voice": "fr-FR-HenriNeural", "rate": "+4%", "pitch": "-8Hz", "tag": [240, 150, 20]},
+     "voice": "fr-FR-HenriNeural", "rate": "+4%", "pitch": "-8Hz", "tag": [240, 150, 20],
+     "piper": {"model": "upmc", "speaker": "pierre", "length": 0.95, "pitch": -3}},
     {"id": "kiki", "name": "KIKI", "type": "supporter", "x": 1.35, "scale": 0.92, "girth": 1.08, "belly": 1.12,
      "colors": ["#00853f", "#fdef42"], "skin": "#8d5524", "style": "puffs", "hair": "#120c08", "pants": "#2b2140",
-     "voice": "fr-FR-DeniseNeural", "rate": "+7%", "pitch": "+3Hz", "tag": [0, 133, 63]},
+     "voice": "fr-FR-DeniseNeural", "rate": "+7%", "pitch": "+3Hz", "tag": [0, 133, 63],
+     "piper": {"model": "siwis", "speaker": None, "length": 0.85, "pitch": 1.5}},
 ]
 IDS = [c["id"] for c in CAST]
 EMOTIONS = ["neutre", "joie", "rire", "colere", "choc", "triste", "malin", "blase", "peur"]
@@ -69,9 +74,9 @@ L'actualité n'est qu'un PRÉTEXTE dont ils parlent ; tout ce qui est drôle doi
 INTERDIT de commenter quelque chose qu'on ne voit pas (animal, joueur, arbitre, écran, téléphone, objet absent).
 Le texte d'accroche ("hook") décrit ce qu'on VOIT ou ce que dit le personnage, jamais un élément absent.
 
-Règles (vidéo de 18 à 25 secondes au total) :
-- 7 à 9 scènes très courtes. Une scène = une réplique d'un seul personnage (2 à 9 mots), ou une "reaction" muette.
-- 40 à 55 mots au total. Français parlé, naturel, percutant, compréhensible par tous. Humour bienveillant,
+Règles (vidéo de 27 à 31 secondes au total) :
+- 10 à 13 scènes courtes. Une scène = une réplique d'un seul personnage (3 à 10 mots), ou une "reaction" muette.
+- 60 à 75 mots au total. Français parlé, naturel, percutant, compréhensible par tous. Humour bienveillant,
   jamais vulgaire, politique ou méchant ; aucune vraie personne imitée, aucune marque.
 - Scène 1 : accroche immédiate (moins de 2 s) : phrase choc ou situation absurde + action physique forte.
 - Une relance comique toutes les 3 secondes : mauvaise foi, quiproquo, réaction exagérée, retournement.
@@ -148,7 +153,7 @@ def validate(s):
     for i in range(1, len(sc)):  # jamais deux fois le même plan d'affilée
         if sc[i]["shot"] == sc[i - 1]["shot"] and sc[i]["speaker"] == sc[i - 1]["speaker"]:
             sc[i]["shot"] = "plan_moyen" if sc[i]["shot"] != "plan_moyen" else "gros_plan"
-    s["scenes"] = sc[:10]
+    s["scenes"] = sc[:14]
     s["hashtags"] = [t if t.startswith("#") else "#" + t for t in s.get("hashtags", [])][:5] or ["#pourtoi"]
     s.setdefault("best_time", "19:30")
     s["hook"] = re.sub(r"[\U0001F000-\U0001FFFF☀-➿️]", "", s.get("hook") or s.get("title", "")).strip().upper()
@@ -198,7 +203,7 @@ Vérifie et CORRIGE :
    Si le gag repose sur quelque chose qu'on ne voit pas (un animal, un joueur, un arbitre, un écran…), RÉÉCRIS le sketch
    pour que le gag arrive à Momo, Léo ou Kiki devant la caméra. Le "hook" ne doit parler que de ce qu'on voit.
 5. Humour : chaque réplique doit être claire et drôle ; remplace les répliques faibles ou incompréhensibles.
-6. Durée : 40 à 55 mots au total, 7 à 9 scènes, accroche dès la 1re seconde, chute inattendue.
+6. Durée : 60 à 75 mots au total, 10 à 13 scènes, accroche dès la 1re seconde, chute inattendue.
 Donne une note de 0 à 10 (qualité d'un sketch pro) au scénario CORRIGÉ.
 Réponds UNIQUEMENT avec le JSON complet corrigé (même format), avec en plus "note" (nombre) et "corrections" (liste courte)."""
 
@@ -270,9 +275,16 @@ def prepare(out: Path):
     for i, sc in enumerate(script["scenes"]):
         if sc["line"]:
             c = chars[sc["speaker"]]
-            ch = {"voice": c["voice"], "rate": c["rate"], "pitch": c["pitch"],
-                  "fallback_voice": "fr-FR-DeniseNeural" if c["id"] == "kiki" else "fr-FR-HenriNeural"}
-            a, words = pays.synth_line(sc["line"], ch, out / f"v{i}.mp3", i)
+            if TTS == "piper" and not os.getenv("PAYS_TEST_AUDIO"):
+                from . import piper_voice
+                pp = c["piper"]
+                a, _ = piper_voice.synth(sc["line"], pp["model"], pp.get("speaker"), pp.get("length", 1.0), sr=SR,
+                                         pitch=pp.get("pitch", 0))
+                words = []
+            else:
+                ch = {"voice": c["voice"], "rate": c["rate"], "pitch": c["pitch"],
+                      "fallback_voice": "fr-FR-DeniseNeural" if c["id"] == "kiki" else "fr-FR-HenriNeural"}
+                a, words = pays.synth_line(sc["line"], ch, out / f"v{i}.mp3", i)
             a = pays.clean_voice(a)
             clips.append((a, pays.align_words(sc["line"], words, len(a) / SR)))
         else:
@@ -374,7 +386,7 @@ def prepare(out: Path):
     # ---- spec Blender
     spec = {"fps": FPS, "width": int(os.getenv("STUDIO_W", "1080")), "height": int(os.getenv("STUDIO_H", "1920")),
             "samples": int(os.getenv("STUDIO_SAMPLES", "24")), "total_frames": nf, "seed": 11,
-            "cast": [{k: v for k, v in c.items() if k not in ("voice", "rate", "pitch", "tag", "name")} for c in CAST],
+            "cast": [{k: v for k, v in c.items() if k not in ("voice", "rate", "pitch", "tag", "name", "piper")} for c in CAST],
             "crowd_colors": ["#c1272d", "#006233", "#00853f", "#fdef42"],
             "mouth_open": {c: [round(float(v), 3) for v in mo[c]] for c in IDS},
             "mouth_width": {c: [round(float(v), 3) for v in mw[c]] for c in IDS},
@@ -486,10 +498,23 @@ class Overlay:
         self.f_pop = pays.font(fd / "Anton-Regular.ttf", 104)
         self.f_wm = pays.font(fd / "DejaVuSans-Bold.ttf", 22)
         self.tags = {c["id"]: (c["name"], tuple(c["tag"])) for c in CAST}
+        self.logo = None
+        lp = config.ROOT / "assets" / "logo_586.jpg"
+        if lp.exists():  # vrai logo 586 AI (photo de profil TikTok), en pastille ronde discrète
+            sz = 128
+            lg = Image.open(lp).convert("RGBA").resize((sz, sz), Image.LANCZOS)
+            m = Image.new("L", (sz, sz), 0); ImageDraw.Draw(m).ellipse((0, 0, sz - 1, sz - 1), fill=230)
+            lg.putalpha(m)
+            ring = Image.new("RGBA", (sz + 8, sz + 8), (0, 0, 0, 0))
+            ImageDraw.Draw(ring).ellipse((0, 0, sz + 7, sz + 7), fill=(255, 255, 255, 170))
+            ring.alpha_composite(lg, (4, 4))
+            self.logo = ring
 
     def draw(self, im: Image.Image, t: float) -> Image.Image:
         d = ImageDraw.Draw(im, "RGBA")
         d.text((W / 2, 1480), "HUMOUR · PERSONNAGES FICTIFS", font=self.f_wm, fill=(255, 255, 255, 120), anchor="mm")
+        if self.logo is not None:
+            im.alpha_composite(self.logo, (56, 210))
         for p in self.meta["pops"]:
             if p["t0"] <= t < p["t1"]:
                 k = min(1.0, (t - p["t0"]) / 0.18)
@@ -640,6 +665,33 @@ réplique, sous-titres lisibles sans faute et ne cachant pas les visages, aucun 
 Réponds UNIQUEMENT en JSON : {{"note": 0-10, "problemes": ["..."], "points_forts": ["..."]}}"""
 
 
+def voice_check(pcm16k, meta):
+    """Réécoute de la piste finale par Whisper (gratuit, local) et comparaison avec les répliques écrites.
+    Renvoie un score 0-1 (1 = tout est compris), ou None si Whisper n'est pas installé."""
+    try:
+        import unicodedata
+        from difflib import SequenceMatcher
+        from faster_whisper import WhisperModel
+    except ImportError:
+        return None
+
+    def norm(x):
+        x = unicodedata.normalize("NFD", x.lower())
+        x = "".join(c for c in x if unicodedata.category(c) != "Mn")
+        return re.sub(r"[^a-z0-9 ]+", " ", x).split()
+    try:
+        asr = WhisperModel(os.getenv("STUDIO_WHISPER", "small"), device="cpu", compute_type="int8")
+        heard = " ".join(seg.text for seg in asr.transcribe(pcm16k, language="fr", beam_size=3)[0])
+        ref = " ".join(l["text"] for l in meta["lines"])
+        score = round(SequenceMatcher(None, norm(ref), norm(heard)).ratio(), 3)
+        REPORT["voix_entendues"] = heard[:600]
+        log("réécoute des voix", score >= 0.7, f"score {score}")
+        return score
+    except Exception as e:
+        log("réécoute des voix", False, str(e))
+        return None
+
+
 def quality_check(out: Path, video: Path, meta: dict, missing: int, nf: int) -> dict:
     """Contrôle avant envoi : technique (images, durée, son, sous-titres) + regard de Gemini sur 8 images."""
     import base64
@@ -649,7 +701,7 @@ def quality_check(out: Path, video: Path, meta: dict, missing: int, nf: int) -> 
         probs.append(f"{missing} images 3D manquantes")
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
                                capture_output=True, text=True).stdout.strip() or 0)
-    if not (8 <= dur <= MAX_DUR + 1.0):
+    if not (MIN_DUR - 2 <= dur <= MAX_DUR + 1.0):
         probs.append(f"durée {dur:.1f} s")
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
                          capture_output=True).stdout
@@ -658,7 +710,10 @@ def quality_check(out: Path, video: Path, meta: dict, missing: int, nf: int) -> 
         probs.append("son absent ou trop faible")
     if REPORT.get("controle_plans", {}).get("repliques_hors_champ"):
         probs.append("réplique dite hors champ")
-    res = {"duree": round(dur, 1), "problemes_techniques": list(probs)}
+    intel = voice_check(pcm, meta)
+    if intel is not None and intel < float(os.getenv("STUDIO_VOIX_MIN", "0.7")):
+        probs.append(f"voix peu compréhensibles (score {intel:.2f})")
+    res = {"duree": round(dur, 1), "problemes_techniques": list(probs), "intelligibilite_voix": intel}
     note = None
     if config.GEMINI_API_KEY and not config.OFFLINE:
         try:

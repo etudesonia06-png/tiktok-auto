@@ -1,9 +1,13 @@
 name: Envoyer une video validee sur Telegram
 
-# Pour envoyer une video deja rendue (par ex. apres une verification) : ecrire l'identifiant du rendu dans data/envoyer.txt
+# 1) Chaque matin : livraison a 7 h 00 (heure de Paris) de la video rendue dans la nuit (branche livraison).
+# 2) A la demande : ecrire l'identifiant d'un rendu dans data/envoyer.txt pour renvoyer une video deja rendue.
 on:
+  schedule:
+    - cron: "33 5 * * *"
   push:
     paths: ["data/envoyer.txt"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,7 +16,7 @@ permissions:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,9 +27,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          RID=$(head -1 data/envoyer.txt | tr -dc '0-9')
-          gh run download "$RID" -n video-studio -D envoi -R "${{ github.repository }}"
+          mkdir -p envoi
+          if [ "${{ github.event_name }}" = "push" ]; then
+            RID=$(head -1 data/envoyer.txt | tr -dc '0-9')
+            gh run download "$RID" -n video-studio -D envoi -R "${{ github.repository }}"
+          else
+            git fetch -q --depth 1 origin livraison && git --work-tree=envoi checkout FETCH_HEAD -- . || true
+            if [ "$(cat envoi/date.txt 2>/dev/null)" != "$(TZ=Europe/Paris date +%F)" ]; then
+              echo "AUCUNE=1" >> "$GITHUB_ENV"; rm -f envoi/*.mp4
+            fi
+          fi
           ls -la envoi
+      - name: Attendre 7 h 00 (heure de Paris)
+        if: github.event_name == 'schedule'
+        run: |
+          now=$(date +%s); target=$(TZ=Europe/Paris date -d "07:00" +%s)
+          w=$((target - now)); [ $w -gt 0 ] && [ $w -lt 3000 ] && { echo "attente ${w}s"; sleep $w; } || true
       - name: Identifiant Telegram memorise (cache prive)
         uses: actions/cache@v4
         with:
@@ -38,12 +55,17 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python - <<'PY'
-          import json, glob
+          import json, glob, os, requests
           from pathlib import Path
           from app import publish
+          if os.getenv("AUCUNE"):
+              tok = os.environ["TELEGRAM_BOT_TOKEN"]; base = f"https://api.telegram.org/bot{tok}"
+              requests.post(f"{base}/sendMessage", data={"chat_id": publish._chat_id(base),
+                            "text": "Pas de vidéo validée ce matin : le rendu de la nuit a échoué ou n'a pas passé le contrôle qualité. Nouvel essai cette nuit."}, timeout=30)
+              raise SystemExit(0)
           v = [p for p in glob.glob("envoi/*.mp4") if "apercu" not in p][0]
           post = json.loads(Path("envoi/publication.json").read_text(encoding="utf-8"))
-          ok = publish.send_telegram(Path(v), post, "🎬 Studio 3D · vérifiée avant envoi")
+          ok = publish.send_telegram(Path(v), post, "🎬 Vidéo du jour · 586 AI · vérifiée avant envoi")
           print("envoye" if ok else "ECHEC")
           raise SystemExit(0 if ok else 1)
           PY
