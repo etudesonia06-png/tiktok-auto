@@ -106,7 +106,7 @@ def _gemini(parts, temperature=0.95, models=None):
     last = None
     for model in (models or []) + config.GEMINI_MODELS:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        for attempt in range(2):
+        for attempt in range(4):  # 503 = surcharge passagère du service gratuit : on réessaie en patientant
             try:
                 r = requests.post(url, params={"key": config.GEMINI_API_KEY}, timeout=75, json={
                     "contents": [{"parts": parts}],
@@ -124,7 +124,9 @@ def _gemini(parts, temperature=0.95, models=None):
                 REPORT.setdefault("gemini_erreurs", []).append(re.sub(r"key=[^&\s]+", "key=***", last)[:160])
                 if "429" in str(e) or "403" in str(e):
                     break  # quota ou accès refusé pour ce modèle : suivant
-                time.sleep(3)
+                if attempt >= 1 and not re.search(r"HTTP 5\d\d|timed out|Timeout", str(e)):
+                    break
+                time.sleep(5 * 2 ** attempt)
     raise RuntimeError(last)
 
 
