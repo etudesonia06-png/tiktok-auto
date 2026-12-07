@@ -36,6 +36,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -q piper-tts numpy scipy soundfile faster-whisper
       - name: Essai des voix
+        env:
+          VOIX: "siwis,mls_12541,mls_10620,mls_9242,mls_1590,mls_3503,mls_1745,mls_12512,mls_12501,mls_94,mls_4699,mls_3060"
+          VITESSES: "0.75,0.85"
         run: python tools/test_voix.py /tmp/voix
       - name: Resultats (branche voix-test)
         if: always()

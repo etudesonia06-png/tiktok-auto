@@ -46,7 +46,8 @@ def speakers(name: str) -> dict:
     return cfg.get("speaker_id_map") or {}
 
 
-def synth(text: str, model: str, speaker=None, length_scale=1.0, noise_scale=0.6, noise_w=0.8, sr=None):
+def synth(text: str, model: str, speaker=None, length_scale=1.0, noise_scale=0.6, noise_w=0.8, sr=None,
+          max_pause=0.14):
     """Renvoie (audio float32 mono, fréquence). Compatible piper-tts 1.2 et 1.3."""
     voice = load(model)
     sid = None
@@ -66,11 +67,30 @@ def synth(text: str, model: str, speaker=None, length_scale=1.0, noise_scale=0.6
         a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
         rate = voice.config.sample_rate
     a = trim(a, rate)
+    a = squeeze_pauses(a, rate, max_pause)
     if sr and sr != rate:
         g = np.gcd(int(sr), int(rate))
         a = resample_poly(a, sr // g, rate // g).astype(np.float32)
         rate = sr
     return a, rate
+
+
+def squeeze_pauses(a, rate, max_pause=0.14, thr=0.015):
+    """Raccourcit les silences internes (les voix de livres audio marquent de longues pauses)."""
+    if not max_pause:
+        return a
+    win = int(0.01 * rate)
+    n = len(a) // win
+    if n < 3:
+        return a
+    loud = np.sqrt(np.mean(a[:n * win].reshape(n, win) ** 2, axis=1)) > thr
+    keep, run, maxw = [], 0, int(max_pause / 0.01)
+    for i in range(n):
+        run = 0 if loud[i] else run + 1
+        if run <= maxw:
+            keep.append(a[i * win:(i + 1) * win])
+    keep.append(a[n * win:])
+    return np.concatenate(keep).astype(np.float32)
 
 
 def trim(a, rate, thr=0.012):
