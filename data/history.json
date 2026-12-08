@@ -258,5 +258,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": true
+  },
+  {
+    "date": "2026-12-08",
+    "title": "Le million en l'air !",
+    "topic": "loto résultats loto",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 27.9,
+    "video": "le_million_en_l_air.mp4",
+    "caption": "Vous auriez fait quoi à sa place ? 💰⚽\n\n#pourtoi #humour #foot #loto #animation",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
