@@ -271,5 +271,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-09",
+    "title": "Momo réclame le pactole télé",
+    "topic": "Le retour et le jackpot des droits TV de la Ligue 1",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 30.5,
+    "video": "momo_r_clame_le_pactole_t_l.mp4",
+    "caption": "Momo a trouvé le moyen de rentabiliser sa maladresse légendaire... Tu lui donnes combien pour qu'il s'arrête ? 💸⚽\n\n#pourtoi #football #ligue1 #humourfoot #droitstv",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
