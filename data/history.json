@@ -284,5 +284,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-10",
+    "title": "Momo en mode supersonique",
+    "topic": "La soirée des Français en Ligue des champions : Mbappé supersonique",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 31.7,
+    "video": "momo_en_mode_supersonique.mp4",
+    "caption": "Momo a voulu courir plus vite que Mbappé... la boue a eu le dernier mot ! 😭 Vous avez déjà perdu un crampon en plein match ?\n\n#pourtoi #football #humourfoot #liguedeschampions #sketch",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
