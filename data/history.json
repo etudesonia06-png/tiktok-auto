@@ -297,5 +297,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-11",
+    "title": "Momo sauve l'indice UEFA",
+    "topic": "Indice UEFA : invaincue cette semaine, la France creuse l'écart avec le Portugal",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 32.1,
+    "video": "momo_sauve_l_indice_uefa.mp4",
+    "caption": "Momo a voulu sauver l'indice UEFA de la France... La France ne le remerciera pas ! Tu penses qu'on garde la 5e place ? ⚽🇫🇷\n\n#pourtoi #football #ligue1 #humourfoot #indiceuefa",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
