@@ -1,0 +1,77 @@
+{
+ "etapes": [
+  {
+   "etape": "tendances",
+   "ok": true,
+   "info": "58 sujets"
+  },
+  {
+   "etape": "scénario",
+   "ok": true,
+   "info": "Momo prend sa retraite officielle — L'annonce de la retraite de l'ancien capitaine des Bleus est l'actu foot numéro un, parfaite pour la mauvaise foi légendaire de Momo qui s'invente une carrière."
+  },
+  {
+   "etape": "relecture scénario",
+   "ok": true,
+   "info": "note 9.5/10 : Suppression de la scène muette vide en ajoutant une réplique comique pour Momo lors de son plongeon raté.; Ajustement du calibrage du texte à 88 mots pour un rythme TikTok optimal et synchronisé.; Har"
+  },
+  {
+   "etape": "durée estimée",
+   "ok": true,
+   "info": "28.7 s (essai 1)"
+  },
+  {
+   "etape": "images 3D",
+   "ok": true,
+   "info": "689/689 images, 0 manquantes"
+  },
+  {
+   "etape": "réécoute des voix",
+   "ok": true,
+   "info": "score 0.886"
+  },
+  {
+   "etape": "contrôle final",
+   "ok": true,
+   "info": "{\"duree\": 28.7, \"problemes_techniques\": [], \"intelligibilite_voix\": 0.886, \"note\": 6.0, \"problemes_vus\": [\"Rendu de la boue très schématique sous forme de simples billes marron\", \"Sous-titres imposants masquant une partie du corps des personnages\"], \"points_forts\": [\"Excellente cohérence du design d"
+  }
+ ],
+ "note_scenario": 9.5,
+ "gemini": [
+  "gemini-flash-latest",
+  "gemini-flash-latest"
+ ],
+ "script": {
+  "topic": "La retraite d'Hugo Lloris à 39 ans",
+  "why": "L'annonce de la retraite de l'ancien capitaine des Bleus est l'actu foot numéro un, parfaite pour la mauvaise foi légendaire de Momo qui s'invente une carrière.",
+  "title": "Momo prend sa retraite officielle",
+  "hook": "RETRAITE DE MOMO !",
+  "idees": null
+ },
+ "controle_plans": {
+  "ok": true,
+  "repliques_hors_champ": []
+ },
+ "duree": 28.7,
+ "images": 689,
+ "plans": 13,
+ "preparation_s": 244,
+ "voix_entendues": " A 39 ans, je prends ma retrait officielle.  Comme oui, mais tu n'as jamais joué.  Je pars au sommet de ma gloire.  Au sommet du banc de touche, oui.  Admirez mon ultime parade dans la lucarme.  Aïe, direct dans la gâteau.  Magnifique, arrête d'uner dans la vie.  C'est l'émotion de mes grands radieux.  On pleure tous, mais de rire.  Vous perdez le gardien du siècle.  Le club n'a jamais pris autant de buts.  J'annule tout, je reste titulaire.  Trop d'âge, le banc a voté ton départ.",
+ "controle_final": {
+  "duree": 28.7,
+  "problemes_techniques": [],
+  "intelligibilite_voix": 0.886,
+  "note": 6.0,
+  "problemes_vus": [
+   "Rendu de la boue très schématique sous forme de simples billes marron",
+   "Sous-titres imposants masquant une partie du corps des personnages"
+  ],
+  "points_forts": [
+   "Excellente cohérence du design des personnages d'un plan à l'autre",
+   "Actions et expressions bien synchronisées avec les répliques",
+   "Sous-titres lisibles et sans fautes d'orthographe"
+  ],
+  "problemes": [],
+  "envoyer": true
+ }
+}
