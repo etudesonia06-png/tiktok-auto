@@ -310,5 +310,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-12",
+    "title": "Momo prend sa retraite officielle",
+    "topic": "La retraite d'Hugo Lloris à 39 ans",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 28.7,
+    "video": "momo_prend_sa_retraite_officielle.mp4",
+    "caption": "Momo prend sa retraite comme Hugo Lloris... mais personne n'en voulait ! 😂 Tu voterais pour qu'il parte ou qu'il reste ?\n\n#pourtoi #humourfoot #lloris #retraite #sketch",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
