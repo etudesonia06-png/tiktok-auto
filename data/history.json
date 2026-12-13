@@ -323,5 +323,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-13",
+    "title": "Momo élu Miss France !",
+    "topic": "Miss France 2027 sacrée ce week-end",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 29.5,
+    "video": "momo_lu_miss_france.mp4",
+    "caption": "Momo tente le défilé Miss France en plein match boueux... Vous lui mettez quelle note sur 10 ? 👑😂\n\n#pourtoi #missfrance #humourfoot #sketch #football",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
