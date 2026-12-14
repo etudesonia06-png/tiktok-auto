@@ -336,5 +336,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-14",
+    "title": "Momo se prend pour Wembanyama",
+    "topic": "Victor Wembanyama (Spurs)",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 31.2,
+    "video": "momo_se_prend_pour_wembanyama.mp4",
+    "caption": "Momo a voulu tenter le mode Wembanyama dans la boue… Mauvaise idée 😂 T'as un pote aussi nul au goal ? ⚽\n\n#pourtoi #foot #humour #wembanyama #gardien",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
