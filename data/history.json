@@ -349,5 +349,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-15",
+    "title": "La prime de Noël de Momo",
+    "topic": "prime de noel",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 31.6,
+    "video": "la_prime_de_no_l_de_momo.mp4",
+    "caption": "Momo a voulu faire le généreux avec la prime de Noël... Mauvaise idée ! T'aurais plongé dans la boue pour 100 balles ? 😭⚽\n\n#pourtoi #humourfoot #primedenoel #footballfr #sketch",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
