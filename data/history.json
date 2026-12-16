@@ -362,5 +362,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-16",
+    "title": "Momo demande le Challenge VAR !",
+    "topic": "Le challenge vidéo (FVS) testé pour remplacer la VAR",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 30.1,
+    "video": "momo_demande_le_challenge_var.mp4",
+    "caption": "Momo tente le nouveau Challenge VAR mais ça se retourne contre lui ! Tu valides le carton rouge ? 😂⚽\n\n#pourtoi #football #arbitre #humourfoot #sketch",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
