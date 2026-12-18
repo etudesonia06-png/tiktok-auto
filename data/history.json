@@ -388,5 +388,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-18",
+    "title": "La DNCG frappe le terrain",
+    "topic": "La DNCG enlève 1 point à l’OM",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 31.1,
+    "video": "la_dncg_frappe_le_terrain.mp4",
+    "caption": "Momo a voulu jouer les gendarmes de la DNCG mais le karma l'a envoyé direct en relégation ! 😂 T'as un pote d'aussi mauvaise foi ?\n\n#pourtoi #dncg #ligue1 #humourfoot #football",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
