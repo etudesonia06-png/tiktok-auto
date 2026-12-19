@@ -1,0 +1,77 @@
+{
+ "etapes": [
+  {
+   "etape": "tendances",
+   "ok": true,
+   "info": "58 sujets"
+  },
+  {
+   "etape": "scénario",
+   "ok": true,
+   "info": "La magie de la Coupe — La Coupe de France et ses exploits d'amateurs régalent toujours les fans de foot, un sujet ultra fédérateur et parfait pour une scène de boue."
+  },
+  {
+   "etape": "relecture scénario",
+   "ok": true,
+   "info": "note 10.0/10 : Vérification de l'orthographe et de la ponctuation française pour les sous-titres.; Synchronisation stricte entre les dialogues et les actions physiques des personnages (ex: Momo saute, Momo tombe).; "
+  },
+  {
+   "etape": "durée estimée",
+   "ok": true,
+   "info": "32.4 s (essai 1)"
+  },
+  {
+   "etape": "images 3D",
+   "ok": true,
+   "info": "729/729 images, 0 manquantes"
+  },
+  {
+   "etape": "réécoute des voix",
+   "ok": true,
+   "info": "score 0.762"
+  },
+  {
+   "etape": "contrôle final",
+   "ok": true,
+   "info": "{\"duree\": 30.4, \"problemes_techniques\": [], \"intelligibilite_voix\": 0.762, \"note\": 8.0, \"problemes_vus\": [\"La réplique de l'image 3 dans la vidéo ne correspond pas exactement au texte de référence (le texte de référence indique une réplique différente par rapport à ce qui est affiché ou attendu sur "
+  }
+ ],
+ "note_scenario": 10.0,
+ "gemini": [
+  "gemini-flash-latest",
+  "gemini-flash-lite-latest"
+ ],
+ "script": {
+  "topic": "Coupe de France : exploits des amateurs en 32es de finale",
+  "why": "La Coupe de France et ses exploits d'amateurs régalent toujours les fans de foot, un sujet ultra fédérateur et parfait pour une scène de boue.",
+  "title": "La magie de la Coupe",
+  "hook": "L'EXPLOIT EN COUPE !",
+  "idees": null
+ },
+ "controle_plans": {
+  "ok": true,
+  "repliques_hors_champ": []
+ },
+ "duree": 30.4,
+ "images": 729,
+ "plans": 14,
+ "preparation_s": 436,
+ "voix_entendues": " Regardez bien l'exploit d'un vrai amateur.  Momo, tu joues encore peau du dimanche.  En coupe de France, tout le monde gagne.  Deux ans du talent. Toi, tu cheveux l'estérole.  Je vous claque une bicyclette en pleine hucarne.  Ne saute pas dans cette mare de boue.  Admirez le geste d'un futur héros national.  Magnifique, le ballon est toujours à l'arbre.  Tote, la Terre a fait obstruction volontaire.  La Terre a surtout prépité de toi.  Scorfinale, Bouan, Momo 0.  La magie de la coupe croit pantore.  Sous-titres réalisés par la communauté d'Amara.org",
+ "controle_final": {
+  "duree": 30.4,
+  "problemes_techniques": [],
+  "intelligibilite_voix": 0.762,
+  "note": 8.0,
+  "problemes_vus": [
+   "La réplique de l'image 3 dans la vidéo ne correspond pas exactement au texte de référence (le texte de référence indique une réplique différente par rapport à ce qui est affiché ou attendu sur d'autres supports)."
+  ],
+  "points_forts": [
+   "Personnages constants et fidèles aux descriptions (Momo, Léo, Kiki).",
+   "Les sous-titres sont parfaitement lisibles et bien positionnés.",
+   "L'ambiance globale respecte le ton humoristique attendu pour la série TikTok.",
+   "La qualité visuelle et la netteté des rendus 3D sont très correctes."
+  ],
+  "problemes": [],
+  "envoyer": true
+ }
+}
