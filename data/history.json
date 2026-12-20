@@ -414,5 +414,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-20",
+    "title": "Momo éliminé du terrain !",
+    "topic": "Élimination Star Academy transposée sur le terrain de foot",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 29.3,
+    "video": "momo_limin_du_terrain.mp4",
+    "caption": "Momo se prenait pour une star de prime... vous l'auriez sauvé vous ? 🎤⚽\n\n#pourtoi #humour #starac #football #sketch",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
