@@ -427,5 +427,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-21",
+    "title": "La Coupe de France commence mal",
+    "topic": "16es de finale de Coupe de France : Saint-Étienne va revenir à Besançon",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 30.2,
+    "video": "la_coupe_de_france_commence_mal.mp4",
+    "caption": "Momo a voulu faire le petit poucet en Coupe de France mais la pelouse l'a avalé tout cru ! 😭⚽️\n\n#pourtoi #humour #football #coupedefrance #momo",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
