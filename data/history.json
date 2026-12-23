@@ -453,5 +453,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-23",
+    "title": "Sept ans de disette !",
+    "topic": "Inter Milan-Lazio Rome: les Romains s'offrent la Supercoupe d'Italie, leur premier trophée depuis sept ans",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 26.4,
+    "video": "sept_ans_de_disette.mp4",
+    "caption": "Votre équipe attend aussi un trophée depuis 7 ans ? 🏆😂\n\n#pourtoi #football #humour #momo #sport",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
