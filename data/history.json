@@ -466,5 +466,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-24",
+    "title": "Le skieur du dimanche",
+    "topic": "Le Français Paco Rassat remporte le slalom de Madonna di Campiglio",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 30.5,
+    "video": "le_skieur_du_dimanche.mp4",
+    "caption": "Quel sport Momo devrait tester la prochaine fois ? ⛷️😂\n\n#pourtoi #humour #football #skieur #drole",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
