@@ -479,5 +479,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-25",
+    "title": "Le nouveau KO de Momo !",
+    "topic": "Boxe : Cédric Doumbè bat Jake Paul par KO au 6e round",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 29.3,
+    "video": "le_nouveau_ko_de_momo.mp4",
+    "caption": "Momo voulait faire du Doumbè mais c'est raté... Quel est votre combat de foot préféré ? 🥊😂\n\n#pourtoi #humour #football #animation #sketch",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
