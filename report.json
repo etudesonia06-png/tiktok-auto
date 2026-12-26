@@ -1,0 +1,77 @@
+{
+ "etapes": [
+  {
+   "etape": "tendances",
+   "ok": true,
+   "info": "58 sujets"
+  },
+  {
+   "etape": "scénario",
+   "ok": true,
+   "info": "Momo vise le record de Messi — Le record mythique des 50 buts de Messi fait toujours réagir en masse les fans de foot, parfait pour moquer la prétention de Momo."
+  },
+  {
+   "etape": "relecture scénario",
+   "ok": true,
+   "info": "note 10.0/10 : Correction de la ponctuation et de l'apostrophe dans la réplique de Momo (la Kiki -> , Kiki,); Vérification du nombre de mots (91 mots au total); Validation de la cohérence visuelle des 14 scènes"
+  },
+  {
+   "etape": "durée estimée",
+   "ok": true,
+   "info": "35.0 s (essai 1)"
+  },
+  {
+   "etape": "images 3D",
+   "ok": true,
+   "info": "719/719 images, 0 manquantes"
+  },
+  {
+   "etape": "réécoute des voix",
+   "ok": true,
+   "info": "score 0.738"
+  },
+  {
+   "etape": "contrôle final",
+   "ok": true,
+   "info": "{\"duree\": 30.0, \"problemes_techniques\": [], \"intelligibilite_voix\": 0.738, \"note\": 9.0, \"problemes_vus\": [\"Le sous-titre de l'image 7 masque légèrement les mains des personnages.\"], \"points_forts\": [\"Personnages 3D très reconnaissables, fidèles et cohérents d'une image à l'autre.\", \"L'action de chaq"
+  }
+ ],
+ "note_scenario": 10.0,
+ "gemini": [
+  "gemini-flash-latest",
+  "gemini-flash-lite-latest"
+ ],
+ "script": {
+  "topic": "Raphinha vise le record de 50 buts de Messi",
+  "why": "Le record mythique des 50 buts de Messi fait toujours réagir en masse les fans de foot, parfait pour moquer la prétention de Momo.",
+  "title": "Momo vise le record de Messi",
+  "hook": "50 BUTS FACILE ?",
+  "idees": null
+ },
+ "controle_plans": {
+  "ok": true,
+  "repliques_hors_champ": []
+ },
+ "duree": 30.0,
+ "images": 719,
+ "plans": 12,
+ "preparation_s": 459,
+ "voix_entendues": " 50 buts, comme ici, c'est de l'eau.  Tu n'en as jamais marqué un seul, Momo.  Regardez, apprends, Kiki, premier de la série.  Pasi Black, je ne bouge même pas une patte.  Plein du carne, admis en le talent pur.  Superbe, plongeons dans la flac.  Le terrain a bougé, faut indiscutable.  Plus que 49 gardins étaient au niveau.  Donne-moi le ballon, je recommence Ylico.  Prends plutôt une serviette, Monsieur le ballon d'or.  Un vrai génie, des retires, 50 excluis.",
+ "controle_final": {
+  "duree": 30.0,
+  "problemes_techniques": [],
+  "intelligibilite_voix": 0.738,
+  "note": 9.0,
+  "problemes_vus": [
+   "Le sous-titre de l'image 7 masque légèrement les mains des personnages."
+  ],
+  "points_forts": [
+   "Personnages 3D très reconnaissables, fidèles et cohérents d'une image à l'autre.",
+   "L'action de chaque image correspond parfaitement à la réplique correspondante.",
+   "Sous-titres en français bien lisibles et sans fautes d'orthographe.",
+   "Style visuel propre, net et humoristique, parfaitement adapté au format TikTok."
+  ],
+  "problemes": [],
+  "envoyer": true
+ }
+}
