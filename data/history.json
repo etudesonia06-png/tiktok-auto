@@ -505,5 +505,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-27",
+    "title": "Le Boxing Day de Momo",
+    "topic": "Le Boxing Day, une institution au Royaume-Uni qui peine à séduire les autres grands championnats européens de football",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 28.9,
+    "video": "le_boxing_day_de_momo.mp4",
+    "caption": "Le tacle anglais qui finit très mal dans la boue ! Qui a le pire niveau au foot selon vous ? 🦁⚽\n\n#pourtoi #humour #football #sketch #momo",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
