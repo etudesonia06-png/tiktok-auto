@@ -518,5 +518,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-28",
+    "title": "Momo vaut 140 millions d'euros",
+    "topic": "stade et le transfert à 140 millions bloqué",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 30.1,
+    "video": "momo_vaut_140_millions_d_euros.mp4",
+    "caption": "Momo pense valoir 140 millions d'euros sur le terrain... Tu l'achètes pour combien dans ton club ? 💸⚽\n\n#pourtoi #football #humour #stade #mercatofoot",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
