@@ -531,5 +531,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-29",
+    "title": "Thauvin se rate au foot !",
+    "topic": "florian thauvin",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 28.7,
+    "video": "thauvin_se_rate_au_foot.mp4",
+    "caption": "Momo a voulu imiter un grand joueur... Ça finit mal dans la boue ! 😭 Donnez une note à son tir sur 10 en commentaire !\n\n#pourtoi #humour #football #drole #sketch",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
