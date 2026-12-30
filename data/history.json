@@ -544,5 +544,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2026-12-30",
+    "title": "Le match à dix!",
+    "topic": "Certaines rencontres sont vraiment ennuyeuses : une légende du football plaide pour des matches à 10 contre 10",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 31.3,
+    "video": "le_match_dix.mp4",
+    "caption": "Momo voulait révolutionner le foot mais il a fini dans la boue ! Vous en pensez quoi ? 🤣⚽\n\n#pourtoi #humour #football #sketch #drole",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
