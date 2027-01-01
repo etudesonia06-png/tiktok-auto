@@ -570,5 +570,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2027-01-01",
+    "title": "Coup franc dans la tempête !",
+    "topic": "DIRECT. Tempête Eric : le Lot placé en vigilance orange pluie-inondation",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 28.0,
+    "video": "coup_franc_dans_la_temp_te.mp4",
+    "caption": "Est-ce le pire tacle de l'histoire du foot ? 🌊 Donnez votre note sur 10 dans les commentaires ! 👇\n\n#pourtoi #humour #football #tempete #drole",
+    "best_time": "19:30",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
