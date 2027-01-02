@@ -1,0 +1,77 @@
+{
+ "etapes": [
+  {
+   "etape": "tendances",
+   "ok": true,
+   "info": "16 sujets"
+  },
+  {
+   "etape": "scénario",
+   "ok": true,
+   "info": "Momo se met à la muscu — Sujet universel et très viral sur TikTok : le pote qui se prend soudainement pour un monstre de fitness sur le terrain."
+  },
+  {
+   "etape": "relecture scénario",
+   "ok": true,
+   "info": "note 9.5/10 : Suppression de la scène muette vide et recalibrage du nombre total de mots (87 mots au total pour le rythme idéal de 80-95 mots).; Attribution rigoureuse de l'action physique 'tombe' à Momo au moment "
+  },
+  {
+   "etape": "durée estimée",
+   "ok": true,
+   "info": "32.7 s (essai 1)"
+  },
+  {
+   "etape": "images 3D",
+   "ok": true,
+   "info": "729/729 images, 0 manquantes"
+  },
+  {
+   "etape": "réécoute des voix",
+   "ok": true,
+   "info": "score 0.704"
+  },
+  {
+   "etape": "contrôle final",
+   "ok": true,
+   "info": "{\"duree\": 30.4, \"problemes_techniques\": [], \"intelligibilite_voix\": 0.704, \"note\": 8.0, \"problemes_vus\": [\"La réplique textuelle sur certaines images diffère légèrement du texte original perçu sur les screenshots (par exemple l'image 2 ou l'image 8).\"], \"points_forts\": [\"Personnages 3D (Momo, Léo, K"
+  }
+ ],
+ "note_scenario": 9.5,
+ "gemini": [
+  "gemini-flash-latest",
+  "gemini-flash-latest"
+ ],
+ "script": {
+  "topic": "musculation",
+  "why": "Sujet universel et très viral sur TikTok : le pote qui se prend soudainement pour un monstre de fitness sur le terrain.",
+  "title": "Momo se met à la muscu",
+  "hook": "PHYSIQUE DE TITAN !",
+  "idees": null
+ },
+ "controle_plans": {
+  "ok": true,
+  "repliques_hors_champ": []
+ },
+ "duree": 30.4,
+ "images": 729,
+ "plans": 11,
+ "preparation_s": 77,
+ "voix_entendues": " Admirez ce physique de titan forgé par l'entraînement.  Tu as juste gonflé ton maillot avec de l'air, Momo.  C'est roteriche, mais musque en caisse est plus lourd de frappe.  Tu trembles déjà en portant ce simple ballon.  Observez ce gainage de fer en équilibre sur le ballon.  Arrête, le terrain est trop beau.  Une machine n'oblisse jamais, une pompe de pompe.  Momo, tes pieds partent en vrille.  Pfff, le ballon m'attraille.  Record battu, tournez à laborer 10 kilos debout.  Reste touché dans la gavouille jusqu'au cou de sifflet, champion.  Sous-titres réalisés par la communauté d'Amara.org",
+ "controle_final": {
+  "duree": 30.4,
+  "problemes_techniques": [],
+  "intelligibilite_voix": 0.704,
+  "note": 8.0,
+  "problemes_vus": [
+   "La réplique textuelle sur certaines images diffère légèrement du texte original perçu sur les screenshots (par exemple l'image 2 ou l'image 8)."
+  ],
+  "points_forts": [
+   "Personnages 3D (Momo, Léo, Kiki) très reconnaissables et conformes aux descriptions.",
+   "Cohérence parfaite entre le personnage qui parle (désigné par un encadré de nom) et l'action à l'image.",
+   "Sous-titres bien intégrés, lisibles avec un système de mise en valeur par surbrillance jaune pertinente, sans masquer les visages.",
+   "Décor de stade et de terrain cohérent du début à la fin avec l'histoire humoristique."
+  ],
+  "problemes": [],
+  "envoyer": true
+ }
+}
