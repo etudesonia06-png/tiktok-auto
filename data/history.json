@@ -583,5 +583,18 @@
     "best_time": "19:30",
     "status": "en attente de validation",
     "telegram": false
+  },
+  {
+    "date": "2027-01-02",
+    "title": "Momo se met à la muscu",
+    "topic": "musculation",
+    "mode": "studio3d",
+    "engine": "blender-studio",
+    "duration": 30.4,
+    "video": "momo_se_met_la_muscu.mp4",
+    "caption": "Momo a voulu tenter le gainage de titan dans la boue... Résultat garanti ! 😭💪 Vous faites combien de pompes, vous ?\n\n#pourtoi #humourfoot #musculation #animation3d #drole",
+    "best_time": "18:45",
+    "status": "en attente de validation",
+    "telegram": false
   }
 ]
